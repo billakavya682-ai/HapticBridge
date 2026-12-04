@@ -1,0 +1,183 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>HapticBridge - How to explain my project</title>
+<style>
+  @page { size: A4; margin: 18mm 16mm; }
+  body { font-family: Calibri, "Segoe UI", Arial, sans-serif; font-size: 11.5pt; line-height: 1.5; color: #1f1a2e; }
+  h1 { font-family: Cambria, Georgia, serif; font-size: 26pt; margin: 0 0 4px; color: #3b1f7a; }
+  h2 { font-family: Cambria, Georgia, serif; font-size: 16pt; color: #5b2bbf; margin: 26px 0 6px; page-break-after: avoid; }
+  h3 { font-size: 12.5pt; margin: 14px 0 4px; page-break-after: avoid; }
+  .sub { color: #6b6480; font-size: 12pt; margin-bottom: 18px; }
+  .say { background: #f3effd; border-radius: 8px; padding: 10px 14px; margin: 8px 0; font-style: italic; page-break-inside: avoid; }
+  .say::before { content: "Say: "; font-style: normal; font-weight: bold; color: #5b2bbf; }
+  table { border-collapse: collapse; width: 100%; margin: 8px 0; page-break-inside: avoid; }
+  th, td { border: 1px solid #d9d2ee; padding: 6px 8px; text-align: left; vertical-align: top; }
+  th { background: #ece6fb; }
+  code { font-family: Consolas, "Courier New", monospace; background: #f1eff6; padding: 1px 4px; border-radius: 3px; }
+  .qa { page-break-inside: avoid; margin-bottom: 10px; }
+  .qa b { color: #3b1f7a; }
+  .box { border: 1px solid #d9d2ee; border-radius: 8px; padding: 10px 14px; margin: 10px 0; page-break-inside: avoid; }
+  .pb { page-break-before: always; }
+  li { margin-bottom: 3px; }
+</style>
+</head>
+<body>
+
+<h1>HapticBridge: how to explain my project</h1>
+<div class="sub">SNH'26 · App Development · SNH-AD-02 HapticLang · Billa Kavya (SNH-3V89C6Q7)<br>
+A simple guide to understand the project and talk about it naturally in the demo video and interview.</div>
+
+<h2>1. The whole project in one minute</h2>
+<p>Learn this story. Everything else in this guide is detail.</p>
+<div class="say">Phones talk to us with text, pictures and sound. When a phone vibrates, it only says "something happened", never what happened. People who are deaf, blind, or simply can't look at their phone, like when walking or riding, miss that information.
+<br><br>I built HapticBridge. It has a small touch language called HapticLang. Just like a sentence has words in order, a HapticLang message has parts in a fixed order: what kind of message it is, how urgent it is, which direction, how far, and whether it needs a confirmation. Each part is made of short and long vibrations.
+<br><br>The same message feels a bit different for each person and situation: stronger in a noisy place, slower while you are still learning, and adjusted to what your phone's motor can do. The app can also decode a vibration back into its meaning, and it measures how well a person recognises the signals, using real answers only.
+<br><br>To show it is useful in real life, two phones can send each other messages, like SOS, and a map gives walking directions you can feel at every turn.</div>
+
+<h2>2. The problem (in simple words)</h2>
+<ul>
+  <li>A normal vibration is like someone tapping your shoulder without saying anything. You know something happened, but not what.</li>
+  <li>People who can't use sound or the screen: <b>deaf and hard-of-hearing</b> people, <b>blind and low-vision</b> people, and anyone whose <b>eyes or ears are busy</b> (walking, cycling, driving, a noisy factory, a crowd).</li>
+  <li>Touch is private, silent and works without looking. Every phone already has a vibration motor, so no extra device is needed.</li>
+  <li>What's missing is a <b>standard language</b>, so a signal means the same thing every time and people can learn it once.</li>
+</ul>
+
+<h2>3. My idea: HapticLang, a language made of vibrations</h2>
+<p>Think of it like <b>Morse code, but for meaning instead of letters</b>. A HapticLang message is a short "sentence" with up to five parts, always in this order:</p>
+<table>
+  <tr><th>Part</th><th>What it tells you</th><th>Example</th></tr>
+  <tr><td>1. Event</td><td>What kind of message</td><td>Navigation, Notification, Message, Warning, Success</td></tr>
+  <tr><td>2. Urgency</td><td>How important. More short pulses = more urgent</td><td>Low (1 pulse) … Emergency (5 quick pulses)</td></tr>
+  <tr><td>3. Direction</td><td>Where to go</td><td>Left, Right, Forward, U-turn, Arrived</td></tr>
+  <tr><td>4. Distance</td><td>How far. The pulses <b>speed up as you get closer</b>, like a car parking sensor</td><td>Far (&gt;300 m), Medium, Near (&lt;60 m)</td></tr>
+  <tr><td>5. Confirm</td><td>"Please acknowledge"</td><td>Two short pulses at the end</td></tr>
+</table>
+<p><b>Building blocks:</b> a short pulse (•) is one "unit" (110 milliseconds) and a long pulse (▬) is three units. The gaps between the parts are longer than the gaps inside a part, so your body can feel where each part starts. It works like spaces between words.</p>
+<p><b>Example:</b> "Turn left, very near, high urgency, confirm" feels like:
+▬ &nbsp;|&nbsp; • • • &nbsp;|&nbsp; • • &nbsp;|&nbsp; •• • (fast) &nbsp;|&nbsp; • •</p>
+<p><b>The computer version:</b> the same message is also written as a short code: <code>HL1|NAV|DIR:L|URG:H|DST:N|CNF:1</code>. This code is what gets sent between phones and saved. Any phone can turn it back into the same vibration.</p>
+<p>There is also a <b>text mode</b>: every letter and number has its own 5-pulse pattern, so you can type a word and feel it.</p>
+
+<h2>4. How a message becomes a vibration</h2>
+<ol>
+  <li><b>Choose the meaning:</b> on the Create screen you pick the event, urgency, direction, distance and confirm, or type text.</li>
+  <li><b>Encode:</b> the HapticLang encoder (<code>haptic_lang.dart</code>) turns the meaning into a list of short and long pulses and creates the code.</li>
+  <li><b>Adapt:</b> the adaptive engine (<code>haptic_engine.dart</code>) changes the pulse lengths, strength and repeats for this person, place and phone (next section).</li>
+  <li><b>Play:</b> the final timings are sent to the phone's vibration motor. The icon in the top bar also flashes in rhythm, so you can see it too.</li>
+</ol>
+
+<h2>5. How it adapts: same meaning, personal feel</h2>
+<table>
+  <tr><th>It looks at…</th><th>What changes</th><th>Everyday comparison</th></tr>
+  <tr><td><b>The phone's motor</b></td><td>Many phones (including mine) can only switch vibration on and off, with no strength control. Then the app makes a "stronger" pulse by making it <b>longer</b>.</td><td>Like speaking slower when you can't speak louder</td></tr>
+  <tr><td><b>Environment</b></td><td>Quiet: a bit shorter and softer. Noisy: 30% longer and repeated once more.</td><td>Talking louder in a noisy room</td></tr>
+  <tr><td><b>Urgency</b></td><td>Higher urgency = longer, stronger and repeated (up to 3 times)</td><td>A fire alarm vs a doorbell</td></tr>
+  <tr><td><b>The user's profile</b></td><td>Strength, speed, extra repeats and style (crisp / balanced / smooth). Saved on the phone.</td><td>Setting your own ringtone volume</td></tr>
+  <tr><td><b>Learning progress</b></td><td>After 10 test answers: accuracy below 60% → 25% slower; above 90% → 10% faster</td><td>A teacher speaking slowly to a beginner</td></tr>
+</table>
+<p>Safety limits: a pattern can never be longer than 20 seconds or repeat more than 5 times.</p>
+<p>Important point: <b>the meaning (the code) is universal, the feel is personal.</b> When one phone sends a message to another, the receiving phone plays it with <i>its own</i> settings.</p>
+
+<h2>6. How the app decodes (reads a vibration back)</h2>
+<ul>
+  <li><b>From the code:</b> <code>HL1|NAV|DIR:L|…</code> is read back into "Navigation, left, …". The Create screen shows this to prove the encoding is correct.</li>
+  <li><b>From the vibration timing:</b> the decoder looks at the on/off timings. It finds the shortest pulse (that's one unit), calls anything 1.6 times longer a "long" pulse, and uses the long gaps to split the parts. Then it rebuilds the meaning. Because it uses relative timing, it still works when the pattern is played faster, slower or stretched for a noisy place.</li>
+  <li>Honest limit: a phone can't <i>feel</i> its own vibration. The decoder reads the timing sent to the motor. <b>Human</b> decoding is measured separately with the recognition test.</li>
+</ul>
+
+<h2>7. How I measure recognition accuracy</h2>
+<ol>
+  <li>The phone plays a random signal. The screen does <b>not</b> show which one.</li>
+  <li>The user picks what they felt: a pattern, direction, urgency or distance.</li>
+  <li>The app saves every answer: right or wrong, which signal, and how long they took.</li>
+  <li><b>Accuracy = correct answers ÷ attempts × 100.</b> Insights shows the total, recent accuracy, accuracy per signal, average response time and a learning curve.</li>
+</ol>
+<p>No number is made up or pre-filled. On my test phone it shows 41.7% (10 of 24), because I'm still learning. That's real data.</p>
+<p>For the code itself there are <b>25 automated tests</b>. One of them encodes and decodes every possible message combination (more than 10,000 checks) and confirms each comes back the same.</p>
+
+<h2>8. Real-life features</h2>
+<h3>Phone-to-phone messages (Lab → Connect)</h3>
+<ul>
+  <li>Two phones type the same room code (the dice button makes a private one like <code>HB-7KQ2MX</code>) and connect through Firebase, an online database by Google.</li>
+  <li>One tap sends <b>On my way</b>, <b>Come here</b>, <b>I am OK</b> or <b>SOS</b> (emergency urgency), or you can build your own message.</li>
+  <li>The other phone vibrates with its own settings and sends back a receipt. Your message changes from "Sent" to <b>"Felt by 1 phone"</b>, like WhatsApp's blue ticks.</li>
+  <li>Old messages are not replayed when you join, and your own messages don't vibrate your own phone.</li>
+</ul>
+<h3>Map navigation you can feel (Lab → GPS → Open map)</h3>
+<ul>
+  <li>The map shows your live location (blue dot, with a circle for GPS accuracy, and an arrow when you move).</li>
+  <li>Search a place or tap the map, then pick <b>Walk</b> or <b>Drive</b>. You see time, distance and arrival time.</li>
+  <li>Press Start. Before every turn you feel it twice: <b>at 120 m and again at 35 m</b> (300 m / 70 m when driving). The near one feels faster and more urgent.</li>
+  <li>If you go the wrong way, it finds a new route automatically. On arrival you feel the "arrived" signal.</li>
+</ul>
+<h3>Compass guidance</h3>
+<p>Standing still, point the phone forward. It uses the phone's compass to tell you, by vibration, whether the target is to your left, right or ahead.</p>
+<h3>Notifications</h3>
+<p>If allowed, phone notifications become HapticLang: calls and alarms feel urgent, chats feel calm. The message text never leaves the phone.</p>
+
+<h2>9. Technology used, and why</h2>
+<table>
+  <tr><th>What</th><th>Why I used it</th></tr>
+  <tr><td>Flutter + Dart</td><td>One codebase, fast to build, good-looking screens</td></tr>
+  <tr><td>Kotlin (Android native code)</td><td>To ask the phone about its motor (strength control or not), read the compass and listen to notifications. Flutter can't do these directly.</td></tr>
+  <tr><td>Firebase Realtime Database</td><td>Messages arrive on the other phone instantly</td></tr>
+  <tr><td>Firebase Anonymous Login + security rules</td><td>Each phone gets a private ID without making an account. The rules allow only valid messages and stop phones from faking another sender.</td></tr>
+  <tr><td>SharedPreferences</td><td>Saves the profile, accuracy and progress on the phone</td></tr>
+  <tr><td>OpenStreetMap, Nominatim, OSRM</td><td>Free map, place search and walking/driving routes</td></tr>
+  <tr><td>geolocator, vibration packages</td><td>GPS location and controlling the motor</td></tr>
+</table>
+<div class="box"><b>Architecture in one line:</b> Screens → AppState (shared memory of the app) → HapticLang encoder/decoder → Adaptive engine → Vibration motor. Firebase and the map services sit on the side.</div>
+
+<h2>10. Honest limits (judges respect these)</h2>
+<ul>
+  <li>Most phones can't control vibration strength, so I emulate it with length. On phones that can, real strength is used.</li>
+  <li>GPS is accurate to about 5–20 m, so turn alerts are approximate. This is a prototype and not for safety-critical travel.</li>
+  <li>The free map and routing services have usage limits. A real product would use its own servers.</li>
+  <li>Next steps: smartwatches and wearable bands (vibration on the wrist is easier to feel), and testing with deaf and blind users.</li>
+</ul>
+
+<h2>11. What to say in the demo video (about 4½ minutes)</h2>
+<p>Speak naturally. You don't have to say it word for word, just cover the points.</p>
+<table>
+  <tr><th style="width:16%">Time</th><th style="width:30%">Show</th><th>Say</th></tr>
+  <tr><td>0:00–0:15</td><td>Your face</td><td>"Hi, I'm Billa Kavya. This is HapticBridge, my project for SNH-AD-02, HapticLang."</td></tr>
+  <tr><td>0:15–0:40</td><td>Home screen</td><td>"When a phone vibrates, it only says something happened, never what. HapticLang gives vibration a language, so you can understand your phone without looking or listening."</td></tr>
+  <tr><td>0:40–1:20</td><td>Create: Navigation, Left, Near, High, Confirm → Play. Show your hand feeling it.</td><td>"A message has five parts in order: event, urgency, direction, distance and confirm. This is the code it makes, and the decoder reads it back to the same meaning."</td></tr>
+  <tr><td>1:20–1:50</td><td>Lab → Adaptive: play Quiet, then Noisy</td><td>"Same meaning, different place. In a noisy place it's longer and repeats, so you don't miss it."</td></tr>
+  <tr><td>1:50–2:15</td><td>Lab → Device, then Profile</td><td>"My phone can't change vibration strength, so the app makes strong signals longer instead. Every user can set their own strength and speed, and it's saved."</td></tr>
+  <tr><td>2:15–2:55</td><td>Lab → Recognise with eyes closed, answer two, then Insights</td><td>"I feel it without looking and choose the answer. Accuracy is simply correct answers divided by attempts, all from real answers."</td></tr>
+  <tr><td>2:55–3:40</td><td>Two phones: send SOS. Show phone B vibrating, then "Felt by 1 phone" on A</td><td>"Two phones in the same room. I send SOS, my friend's phone plays it with its own settings, and I get a receipt that it was felt."</td></tr>
+  <tr><td>3:40–4:15</td><td>Map: search, Walk, Start, show the turn panel</td><td>"For walking directions, you feel every turn twice, at 120 and 35 metres, without looking at the screen."</td></tr>
+  <tr><td>4:15–4:30</td><td>Your face</td><td>"HapticLang works on any Android phone today and could work on watches tomorrow. Thank you."</td></tr>
+</table>
+
+<h2>12. Questions judges may ask, and simple answers</h2>
+<div class="qa"><b>Q: How is this different from normal vibration patterns?</b><br>Normal patterns are fixed buzzes, one per app. HapticLang is a language with a grammar: a few building blocks combine into many meanings, it has a written code, it can be decoded back, and it adapts to the person and phone.</div>
+<div class="qa"><b>Q: How does the app know what the phone's motor can do?</b><br>My Kotlin code asks Android whether the vibrator has amplitude (strength) control and what the Android version is. If there's no strength control, the app uses longer pulses for stronger signals.</div>
+<div class="qa"><b>Q: How do you know the accuracy number is real?</b><br>It's only counted from blind test answers saved on the phone: correct ÷ attempts × 100. Nothing is pre-filled. You can reset it and start from zero.</div>
+<div class="qa"><b>Q: How do the two phones talk?</b><br>Both join the same room in Firebase Realtime Database. The sender writes the HapticLang code; the other phone is listening, receives it instantly, plays it with its own settings and writes back a receipt.</div>
+<div class="qa"><b>Q: Is it secure? Can someone send fake messages?</b><br>Every phone signs in anonymously and gets a unique ID. The database rules only allow messages with a valid HapticLang code, short text, and the sender's own ID, so you can't pretend to be someone else. Everything else is blocked by default.</div>
+<div class="qa"><b>Q: Why would a person learn this?</b><br>There are only a few building blocks, and the order never changes, so it's learned like a few road signs. The learning assist slows signals down for beginners, and the recognition test shows progress.</div>
+<div class="qa"><b>Q: How does the decoder work if the speed changes?</b><br>It doesn't use fixed times. It takes the shortest pulse as one unit and compares everything to it, so slower or faster versions still decode correctly.</div>
+<div class="qa"><b>Q: How does it scale?</b><br>The code is tiny text, so millions of messages are cheap. Rooms keep conversations separate. The same code could drive a smartwatch, a vibration band or AR glasses.</div>
+<div class="qa"><b>Q: Did you use AI?</b><br>Yes. The rules allow it, and I mention it in my README. I used an AI coding assistant to help write and fix code faster. The idea, the decisions and the testing on my phone were mine, and I can explain how every part works.</div>
+<div class="qa"><b>Q: What would you do next?</b><br>Test with deaf and blind users, add smartwatch support, and allow custom signals for families or workplaces.</div>
+
+<h2>13. Numbers to remember</h2>
+<table>
+  <tr><td>5 parts</td><td>Event, urgency, direction, distance, confirm</td></tr>
+  <tr><td>110 ms</td><td>One short pulse; a long pulse is 3 times that</td></tr>
+  <tr><td>12</td><td>Named patterns in the library</td></tr>
+  <tr><td>3 environments</td><td>Quiet, normal, noisy (noisy = 30% longer + 1 repeat)</td></tr>
+  <tr><td>120 m / 35 m</td><td>Turn alerts while walking (300 / 70 m driving)</td></tr>
+  <tr><td>&lt;60 m, 60–300 m, &gt;300 m</td><td>Near, medium, far</td></tr>
+  <tr><td>25 tests</td><td>All pass; 10,000+ encode/decode checks</td></tr>
+  <tr><td>Android 7.0+</td><td>Runs on almost every Android phone; tested on Realme RMX3780 (Android 15)</td></tr>
+</table>
+
+<p style="margin-top:20px;color:#6b6480">Links: GitHub https://github.com/billakavya682-ai/HapticBridge · App https://github.com/billakavya682-ai/HapticBridge/releases/latest</p>
+</body>
+</html>
+
