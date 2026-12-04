@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HapticBridge icon: a phone showing HapticLang pulses (short • long) with haptic waves. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Outer waves -->
+    <path
+        android:pathData="M31.88,38.51 A27,27 0 0,0 31.88,69.49"
+        android:strokeColor="#FFA78BFA"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M76.12,38.51 A27,27 0 0,1 76.12,69.49"
+        android:strokeColor="#FFA78BFA"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
+    <!-- Inner waves -->
+    <path
+        android:pathData="M37.62,42.53 A20,20 0 0,0 37.62,65.47"
+        android:strokeColor="#FFE9D5FF"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M70.38,42.53 A20,20 0 0,1 70.38,65.47"
+        android:strokeColor="#FFE9D5FF"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round" />
+    <!-- Phone body -->
+    <path
+        android:pathData="M47,30 H61 A5,5 0 0,1 66,35 V73 A5,5 0 0,1 61,78 H47 A5,5 0 0,1 42,73 V35 A5,5 0 0,1 47,30 Z"
+        android:fillColor="#FF1D1530"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3.2" />
+    <!-- HapticLang pulses: short dot + long dash -->
+    <path
+        android:pathData="M45.6,54 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0 Z"
+        android:fillColor="#FFC4B5FD" />
+    <path
+        android:pathData="M54.4,51.4 H60.2 A2.6,2.6 0 0,1 60.2,56.6 H54.4 A2.6,2.6 0 0,1 54.4,51.4 Z"
+        android:fillColor="#FFC4B5FD" />
+</vector>

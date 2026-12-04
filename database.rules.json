@@ -1,0 +1,70 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "rooms": {
+      "$roomId": {
+        ".validate": "$roomId.matches(/^[A-Z0-9_-]{4,32}$/)",
+        "messages": {
+          ".read": "auth != null",
+          ".indexOn": [
+            "timestamp"
+          ],
+          "$messageId": {
+            ".write": "auth != null && !data.exists() && newData.exists() && newData.child('senderId').val() === auth.uid",
+            ".validate": "newData.hasChildren(['senderId', 'code', 'timestamp'])",
+            "senderId": {
+              ".validate": "newData.isString()"
+            },
+            "code": {
+              ".validate": "newData.isString() && newData.val().matches(/^HL1\\|[A-Z]{3}(\\|[A-Z]{3}:[A-Z0-9])+$/) && newData.val().length <= 60"
+            },
+            "text": {
+              ".validate": "newData.isString() && newData.val().length <= 200"
+            },
+            "type": {
+              ".validate": "newData.val() === 'Normal' || newData.val() === 'Important' || newData.val() === 'Priority'"
+            },
+            "timestamp": {
+              ".validate": "newData.isNumber() && newData.val() <= now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "presence": {
+          ".read": "auth != null",
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid",
+            ".validate": "!newData.exists() || newData.hasChildren(['online', 'since'])",
+            "online": {
+              ".validate": "newData.isBoolean()"
+            },
+            "since": {
+              ".validate": "newData.isNumber() && newData.val() <= now"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "acks": {
+          ".read": "auth != null",
+          "$messageId": {
+            "$uid": {
+              ".write": "auth != null && auth.uid === $uid",
+              ".validate": "newData.isNumber() && newData.val() <= now"
+            }
+          }
+        }
+      }
+    },
+    "devices": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid"
+      }
+    }
+  }
+}
