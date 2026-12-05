@@ -575,6 +575,9 @@ class _ConnectSectionState extends State<ConnectSection>
     if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
       return;
     }
+    hapticsChannel
+        .invokeMethod('clearMessageNotifications')
+        .catchError((Object _) => null);
     for (final key in unseen) {
       ref
           .child('acks/seen_$key/$uid')

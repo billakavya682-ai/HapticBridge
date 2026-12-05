@@ -83,6 +83,12 @@ class _MainScreenState extends State<MainScreen> {
     super.initState();
     notificationChannel.setMethodCallHandler(_onNativeCall);
     labTab.addListener(_syncConnectOnScreen);
+    // Opened by tapping a room message notification: show the chat.
+    notificationChannel
+        .invokeMethod<bool>('takeOpenConnect')
+        .then((open) {
+      if (open == true && mounted) go(3, lab: LabPage.connectTab);
+    }).catchError((Object _) {});
   }
 
   @override
@@ -95,6 +101,10 @@ class _MainScreenState extends State<MainScreen> {
 
   /// Converts an Android notification into a HapticLang message.
   Future<void> _onNativeCall(MethodCall call) async {
+    if (call.method == 'openConnect') {
+      go(3, lab: LabPage.connectTab);
+      return;
+    }
     if (call.method != 'notificationReceived') return;
     final data = Map<Object?, Object?>.from(call.arguments as Map);
     final title = data['title']?.toString() ?? 'New notification';

@@ -31,6 +31,9 @@ class MainActivity : FlutterActivity() {
 
         private var notificationChannel: MethodChannel? = null
 
+        /** Set when the app was opened from a room message notification. */
+        private var openConnectPending = false
+
         /** Called by HapticNotificationListener. Ignored when the app UI is not running. */
         fun sendNotification(title: String, packageName: String, category: String = "") {
             Handler(Looper.getMainLooper()).post {
@@ -64,6 +67,11 @@ class MainActivity : FlutterActivity() {
                     } catch (e: Exception) {
                         result.error("SETTINGS_ERROR", e.message, null)
                     }
+                }
+
+                "takeOpenConnect" -> {
+                    result.success(openConnectPending)
+                    openConnectPending = false
                 }
 
                 "isNotificationAccessEnabled" -> {
@@ -118,6 +126,11 @@ class MainActivity : FlutterActivity() {
 
                 "setRoomListening" -> {
                     SosWatchService.roomListening = call.argument<Boolean>("on") == true
+                    result.success(null)
+                }
+
+                "clearMessageNotifications" -> {
+                    SosWatchService.clearMessageNotifications(this)
                     result.success(null)
                 }
 
@@ -259,6 +272,20 @@ class MainActivity : FlutterActivity() {
             }
         }
         return map
+    }
+
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        if (intent?.getBooleanExtra(SosWatchService.EXTRA_OPEN_CONNECT, false) == true) {
+            openConnectPending = true
+        }
+        super.onCreate(savedInstanceState)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (intent.getBooleanExtra(SosWatchService.EXTRA_OPEN_CONNECT, false)) {
+            notificationChannel?.invokeMethod("openConnect", null)
+        }
     }
 
     override fun onResume() {

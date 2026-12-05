@@ -36,6 +36,8 @@ class SosWatchService : Service() {
         private const val TAG = "SosWatch"
         private const val CHANNEL_ROOM = "hb_room"
         private const val CHANNEL_SOS = "hb_sos"
+        private const val CHANNEL_MSG = "hb_msg"
+        const val EXTRA_OPEN_CONNECT = "open_connect"
         private const val ONGOING_ID = 41
         private const val PREFS = "hb_sos_watch"
 
@@ -60,6 +62,15 @@ class SosWatchService : Service() {
                 context.startForegroundService(intent)
             } else {
                 context.startService(intent)
+            }
+        }
+
+        /** Removes message notifications once the chat has been seen. */
+        fun clearMessageNotifications(context: Context) {
+            if (Build.VERSION.SDK_INT < 26) return
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            for (n in nm.activeNotifications) {
+                if (n.notification.channelId == CHANNEL_MSG) nm.cancel(n.id)
             }
         }
 
@@ -145,8 +156,11 @@ class SosWatchService : Service() {
     private fun onMessage(snapshot: DataSnapshot, uid: String) {
         val key = snapshot.key ?: return
         val code = snapshot.child("code").getValue(String::class.java) ?: return
-        if (!code.contains("|URG:E")) return
         if (snapshot.child("senderId").getValue(String::class.java) == uid) return
+        if (!code.contains("|URG:E")) {
+            onChatMessage(snapshot, key, uid)
+            return
+        }
         // On screen and connected, Flutter plays and acknowledges it.
         if (flutterPlays) return
         val text = snapshot.child("text").getValue(String::class.java) ?: ""
@@ -158,14 +172,78 @@ class SosWatchService : Service() {
         }
     }
 
+    /**
+     * Ordinary message: a notification like a chat app, unless the app is on
+     * screen. If the app is not running at all, this service also vibrates
+     * and sends the "felt" receipt.
+     */
+    private fun onChatMessage(snapshot: DataSnapshot, key: String, uid: String) {
+        if (appVisible) return
+        val ts = snapshot.child("timestamp").getValue(Long::class.java) ?: return
+        val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val last = prefs.getLong("lastNotified", System.currentTimeMillis() - 10 * 60 * 1000)
+        if (ts <= last) return
+        prefs.edit().putLong("lastNotified", ts).apply()
+        val text = snapshot.child("text").getValue(String::class.java) ?: ""
+        val ref = roomRef ?: return
+        ref.child("acks/seen_$key/$uid").get().addOnSuccessListener { seen ->
+            if (seen.exists() || appVisible) return@addOnSuccessListener
+            notifyMessage(key, text)
+            if (!roomListening) {
+                val felt = ref.child("acks/$key/$uid")
+                felt.get().addOnSuccessListener { f ->
+                    if (!f.exists()) {
+                        felt.setValue(ServerValue.TIMESTAMP)
+                        vibrateMessage()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun openConnectIntent(requestCode: Int): PendingIntent = PendingIntent.getActivity(
+        this, requestCode,
+        Intent(this, MainActivity::class.java)
+            .putExtra(EXTRA_OPEN_CONNECT, true)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+    )
+
+    private fun notifyMessage(key: String, text: String) {
+        val n = builder(CHANNEL_MSG)
+            .setSmallIcon(android.R.drawable.stat_notify_chat)
+            .setContentTitle("New message in room $watchingRoom")
+            .setContentText(if (text.isEmpty()) "HapticLang message" else text)
+            .setContentIntent(openConnectIntent(2))
+            .setAutoCancel(true)
+            .setCategory(Notification.CATEGORY_MESSAGE)
+            .build()
+        try {
+            notificationManager().notify(key.hashCode(), n)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Notification permission missing", e)
+        }
+    }
+
+    private fun vibrateMessage() {
+        val vibrator = if (Build.VERSION.SDK_INT >= 31) {
+            (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+        }
+        val timings = longArrayOf(0, 120, 120, 120)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            vibrator.vibrate(VibrationEffect.createWaveform(timings, -1))
+        } else {
+            @Suppress("DEPRECATION")
+            vibrator.vibrate(timings, -1)
+        }
+    }
+
     private fun alert(text: String) {
         vibrateEmergency()
-        val open = PendingIntent.getActivity(
-            this, 0,
-            Intent(this, MainActivity::class.java)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
+        val open = openConnectIntent(0)
         val body = if (text.isEmpty()) "Someone in room $watchingRoom needs help."
         else "Room $watchingRoom: $text"
         val n = builder(CHANNEL_SOS)
@@ -236,6 +314,12 @@ class SosWatchService : Service() {
         nm.createNotificationChannel(
             NotificationChannel(CHANNEL_SOS, "SOS alerts", NotificationManager.IMPORTANCE_HIGH).apply {
                 // The service plays the HapticLang emergency pattern itself.
+                enableVibration(false)
+            }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_MSG, "Room messages", NotificationManager.IMPORTANCE_HIGH).apply {
+                // The app plays the HapticLang pattern itself.
                 enableVibration(false)
             }
         )
