@@ -123,6 +123,8 @@ class _ConnectSectionState extends State<ConnectSection>
   final seen = <String>{};
   int joinedAt = 0;
   static const historyWindow = Duration(minutes: 10);
+  bool autoRejoin = true;
+  bool manuallyDisconnected = false;
   final chat = <ChatEntry>[];
   final ackListeners = <StreamSubscription<DatabaseEvent>>[];
 
@@ -169,9 +171,23 @@ class _ConnectSectionState extends State<ConnectSection>
   /// time (an emergency room is set up once, then always on).
   Future<void> _restoreRoom() async {
     final saved = await LocalStore.lastRoom();
-    if (saved != null && mounted) room.text = saved;
+    final rejoin = await LocalStore.autoConnect();
+    if (!mounted) return;
+    setState(() => autoRejoin = rejoin);
+    if (saved != null) room.text = saved;
     _reportRoom();
-    if (await LocalStore.autoConnect() && mounted) await connect();
+    if (saved == null || !rejoin) return;
+
+    // Keep trying: at startup Firebase or the network may not be ready yet.
+    for (var attempt = 0; attempt < 60; attempt++) {
+      if (!mounted || !autoRejoin || manuallyDisconnected) return;
+      if (connectedRoom != null && link != LinkState.error) return;
+      if (app.firebaseReady && link != LinkState.connecting) {
+        await connect(quiet: true);
+        if (connectedRoom != null) return;
+      }
+      await Future<void>.delayed(Duration(seconds: attempt < 5 ? 3 : 10));
+    }
   }
 
   /// Home → Hold for SOS.
@@ -195,11 +211,12 @@ class _ConnectSectionState extends State<ConnectSection>
         confirm: confirm,
       ).normalized();
 
-  Future<void> connect() async {
+  Future<void> connect({bool quiet = false}) async {
     final id = room.text.trim().toUpperCase();
+    manuallyDisconnected = false;
 
     if (!RegExp(r'^[A-Z0-9_-]{4,32}$').hasMatch(id)) {
-      toast('Room ID: 4–32 characters, letters, numbers, - or _.');
+      if (!quiet) toast('Room ID: 4–32 characters, letters, numbers, - or _.');
       return;
     }
 
@@ -285,7 +302,6 @@ class _ConnectSectionState extends State<ConnectSection>
 
       connectedRoom = id;
       await LocalStore.setLastRoom(id);
-      await LocalStore.setAutoConnect(true);
       setStatus(LinkState.connected, 'Connected to $id');
     } on TimeoutException {
       await disconnect(updateUi: false);
@@ -723,8 +739,7 @@ class _ConnectSectionState extends State<ConnectSection>
                 child: connected
                     ? OutlinedButton.icon(
                         onPressed: () async {
-                          // A manual disconnect also stops auto-rejoin.
-                          await LocalStore.setAutoConnect(false);
+                          manuallyDisconnected = true;
                           await disconnect();
                         },
                         icon: const Icon(Icons.link_off),
@@ -738,6 +753,18 @@ class _ConnectSectionState extends State<ConnectSection>
                         icon: const Icon(Icons.link),
                         label: const Text('Connect / Listen to Room'),
                       ),
+              ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                value: autoRejoin,
+                title: const Text('Rejoin automatically'),
+                subtitle: const Text(
+                    'Emergency room: reconnects to this room every time the '
+                    'app opens, so SOS always works.'),
+                onChanged: (value) {
+                  setState(() => autoRejoin = value);
+                  LocalStore.setAutoConnect(value);
+                },
               ),
             ],
           ),

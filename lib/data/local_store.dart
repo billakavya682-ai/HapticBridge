@@ -201,15 +201,15 @@ class LocalStore {
     await p.setString(_roomKey, room);
   }
 
-  /// True after the user connected to a room and did not disconnect: the app
-  /// then rejoins that room automatically when it opens.
+  /// Rejoin the last room when the app opens (on unless the user turns it
+  /// off). Only used once a room has been joined.
   static Future<bool> autoConnect() async {
     final p = await _prefs;
-    return p.getBool('hb_auto_connect') ?? false;
+    return p.getBool('hb_auto_rejoin') ?? true;
   }
 
   static Future<void> setAutoConnect(bool value) async {
     final p = await _prefs;
-    await p.setBool('hb_auto_connect', value);
+    await p.setBool('hb_auto_rejoin', value);
   }
 }
