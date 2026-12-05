@@ -276,3 +276,13 @@ Android settings (some phones have a "vibration intensity" setting).
 
 The HapticLang grammar, the adaptive engine, the decoders and the accuracy
 measurement are this project's own design. No datasets or ML models are used.
+
+## 10. Public APK vs source build
+
+Google Play Protect blocks installing downloaded APKs that request notification
+access. The APK on the Releases page is therefore built with
+`HB_PUBLIC_BUILD=1 flutter build apk --release`, which uses
+`android/app/src/public/AndroidManifest.xml` (no notification listener). Every
+other feature is the same. A normal `flutter run` / `flutter build apk` keeps
+the notification feature.
+

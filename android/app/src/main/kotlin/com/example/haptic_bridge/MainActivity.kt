@@ -70,6 +70,14 @@ class MainActivity : FlutterActivity() {
                     result.success(isNotificationAccessEnabled())
                 }
 
+                // False in the public download build, which leaves the
+                // listener out (see android/app/build.gradle.kts).
+                "isNotificationListenerAvailable" -> {
+                    val intent = Intent("android.service.notification.NotificationListenerService")
+                        .setPackage(packageName)
+                    result.success(packageManager.queryIntentServices(intent, 0).isNotEmpty())
+                }
+
                 else -> result.notImplemented()
             }
         }

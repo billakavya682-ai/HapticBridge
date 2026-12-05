@@ -31,6 +31,13 @@ android {
         versionName = flutter.versionName
     }
 
+    // Public download build (HB_PUBLIC_BUILD=1): uses a manifest without the
+    // notification listener, because Play Protect blocks sideloaded apps that
+    // request notification access.
+    if (System.getenv("HB_PUBLIC_BUILD") == "1") {
+        sourceSets.getByName("main").manifest.srcFile("src/public/AndroidManifest.xml")
+    }
+
     buildTypes {
         release {
             // TODO: Add your own signing config for the release build.

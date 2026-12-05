@@ -48,17 +48,25 @@ class QuickMessage {
 }
 
 const quickMessages = [
-  QuickMessage('On my way', Icons.directions_walk,
+  QuickMessage(
+      'On my way',
+      Icons.directions_walk,
       SemanticMessage(event: HapticEvent.message, urgency: Urgency.low),
       'On my way'),
-  QuickMessage('Come here', Icons.near_me,
+  QuickMessage(
+      'Come here',
+      Icons.near_me,
       SemanticMessage(event: HapticEvent.message, urgency: Urgency.medium),
       'Please come here'),
-  QuickMessage('I am OK', Icons.check_circle_outline,
+  QuickMessage(
+      'I am OK',
+      Icons.check_circle_outline,
       SemanticMessage(
           event: HapticEvent.success, urgency: Urgency.low, confirm: true),
       'I am OK'),
-  QuickMessage('SOS', Icons.sos,
+  QuickMessage(
+      'SOS',
+      Icons.sos,
       SemanticMessage(event: HapticEvent.warning, urgency: Urgency.emergency),
       'SOS - I need help'),
 ];
@@ -104,6 +112,7 @@ class _ConnectSectionState extends State<ConnectSection>
   int sentCount = 0;
 
   bool? notificationAccess;
+  bool listenerAvailable = true;
 
   StreamSubscription<DatabaseEvent>? listener;
   StreamSubscription<DatabaseEvent>? presenceListener;
@@ -208,8 +217,8 @@ class _ConnectSectionState extends State<ConnectSection>
           .remove()
           .timeout(const Duration(seconds: 10));
       await presenceRef!
-          .set({'online': true, 'since': ServerValue.timestamp})
-          .timeout(const Duration(seconds: 10));
+          .set({'online': true, 'since': ServerValue.timestamp}).timeout(
+              const Duration(seconds: 10));
 
       presenceListener = ref.child('presence').onValue.listen((event) {
         final value = event.snapshot.value;
@@ -221,8 +230,7 @@ class _ConnectSectionState extends State<ConnectSection>
         debugPrint('Presence error: $e');
       });
 
-      connectedListener =
-          db.ref('.info/connected').onValue.listen((event) {
+      connectedListener = db.ref('.info/connected').onValue.listen((event) {
         final online = event.snapshot.value == true;
         if (connectedRoom == null) return;
         setStatus(
@@ -234,8 +242,8 @@ class _ConnectSectionState extends State<ConnectSection>
         if (online && presenceRef != null) {
           // Re-register presence after a reconnect.
           presenceRef!
-              .set({'online': true, 'since': ServerValue.timestamp})
-              .catchError((Object _) {});
+              .set({'online': true, 'since': ServerValue.timestamp}).catchError(
+                  (Object _) {});
         }
       });
 
@@ -287,12 +295,14 @@ class _ConnectSectionState extends State<ConnectSection>
       receivedMeaning = semantic.describe();
       receivedAt = DateTime.now();
       receivedCount++;
-      chat.insert(0, ChatEntry(
-        outgoing: false,
-        meaning: semantic.describe(),
-        text: text,
-        key: key,
-      ));
+      chat.insert(
+          0,
+          ChatEntry(
+            outgoing: false,
+            meaning: semantic.describe(),
+            text: text,
+            key: key,
+          ));
     });
 
     // Delivery receipt: tell the sender this phone felt the message.
@@ -436,9 +446,16 @@ class _ConnectSectionState extends State<ConnectSection>
 
   Future<void> checkNotificationAccess() async {
     try {
+      final available = await _notificationChannel
+          .invokeMethod<bool>('isNotificationListenerAvailable');
       final enabled = await _notificationChannel
           .invokeMethod<bool>('isNotificationAccessEnabled');
-      if (mounted) setState(() => notificationAccess = enabled);
+      if (mounted) {
+        setState(() {
+          listenerAvailable = available ?? true;
+          notificationAccess = enabled;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => notificationAccess = null);
     }
@@ -457,8 +474,8 @@ class _ConnectSectionState extends State<ConnectSection>
     return Align(
       alignment: e.outgoing ? Alignment.centerRight : Alignment.centerLeft,
       child: ConstrainedBox(
-        constraints: BoxConstraints(
-            maxWidth: MediaQuery.of(context).size.width * 0.78),
+        constraints:
+            BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
         child: Container(
           margin: const EdgeInsets.symmetric(vertical: 4),
           padding: const EdgeInsets.fromLTRB(14, 10, 14, 8),
@@ -595,10 +612,10 @@ class _ConnectSectionState extends State<ConnectSection>
                         label: const Text('Disconnect'),
                       )
                     : FilledButton.icon(
-                        onPressed: !app.firebaseReady ||
-                                link == LinkState.connecting
-                            ? null
-                            : connect,
+                        onPressed:
+                            !app.firebaseReady || link == LinkState.connecting
+                                ? null
+                                : connect,
                         icon: const Icon(Icons.link),
                         label: const Text('Connect / Listen to Room'),
                       ),
@@ -761,40 +778,51 @@ class _ConnectSectionState extends State<ConnectSection>
         AppCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                notificationAccess == null
-                    ? 'Notification access status unavailable.'
-                    : notificationAccess!
-                        ? 'Notification access is enabled.'
-                        : 'Notification access is not enabled.',
-              ),
-              const Text(
-                'Only the app name and category are logged. Notification '
-                'text is never stored or uploaded.',
-                style: TextStyle(color: mutedText, fontSize: 12),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: FilledButton.icon(
-                      onPressed: openNotificationSettings,
-                      icon: const Icon(Icons.notifications_active),
-                      label: const Text('Settings'),
+            children: !listenerAvailable
+                ? const [
+                    Text('Not included in this download.'),
+                    Text(
+                      'Android blocks downloaded apps that ask for '
+                      'notification access, so the public APK leaves this '
+                      'feature out. It is available when the app is built '
+                      'from the source code.',
+                      style: TextStyle(color: mutedText, fontSize: 12),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: checkNotificationAccess,
-                      icon: const Icon(Icons.refresh),
-                      label: const Text('Check'),
+                  ]
+                : [
+                    Text(
+                      notificationAccess == null
+                          ? 'Notification access status unavailable.'
+                          : notificationAccess!
+                              ? 'Notification access is enabled.'
+                              : 'Notification access is not enabled.',
                     ),
-                  ),
-                ],
-              ),
-            ],
+                    const Text(
+                      'Only the app name and category are logged. Notification '
+                      'text is never stored or uploaded.',
+                      style: TextStyle(color: mutedText, fontSize: 12),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: openNotificationSettings,
+                            icon: const Icon(Icons.notifications_active),
+                            label: const Text('Settings'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: checkNotificationAccess,
+                            icon: const Icon(Icons.refresh),
+                            label: const Text('Check'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
           ),
         ),
       ],
