@@ -121,6 +121,8 @@ class _ConnectSectionState extends State<ConnectSection>
   DatabaseReference? presenceRef;
 
   final seen = <String>{};
+  int joinedAt = 0;
+  static const historyWindow = Duration(minutes: 10);
   final chat = <ChatEntry>[];
   final ackListeners = <StreamSubscription<DatabaseEvent>>[];
 
@@ -174,6 +176,7 @@ class _ConnectSectionState extends State<ConnectSection>
 
     await disconnect(updateUi: false);
     seen.clear();
+    chat.clear();
     setStatus(LinkState.connecting, 'Signing in...');
 
     try {
@@ -197,6 +200,7 @@ class _ConnectSectionState extends State<ConnectSection>
         offset = 0;
       }
       final joinedAt = DateTime.now().millisecondsSinceEpoch + offset;
+      this.joinedAt = joinedAt;
 
       final ref = db.ref('rooms/$id');
       roomRef = ref;
@@ -204,7 +208,9 @@ class _ConnectSectionState extends State<ConnectSection>
       listener = ref
           .child('messages')
           .orderByChild('timestamp')
-          .startAt(joinedAt)
+          // Also load the last few minutes, so a phone that joins a little
+          // late still sees (but does not re-play) recent messages.
+          .startAt(joinedAt - historyWindow.inMilliseconds)
           .onChildAdded
           .listen(_onMessage, onError: (Object e) {
         setStatus(LinkState.error,
@@ -274,11 +280,30 @@ class _ConnectSectionState extends State<ConnectSection>
     if (value is! Map) return;
 
     final data = Map<Object?, Object?>.from(value);
-
-    // Never process our own outgoing messages as incoming.
-    if (data['senderId']?.toString() == myUid) return;
-
     final text = data['text']?.toString() ?? '';
+    final timestamp = (data['timestamp'] as num?)?.toInt() ?? joinedAt;
+    final history = timestamp < joinedAt;
+    final own = data['senderId']?.toString() == myUid;
+
+    // Our own messages are never played. Messages sent from this phone in
+    // this session are already in the chat; earlier ones are restored here.
+    if (own) {
+      if (history && mounted) {
+        String meaning;
+        try {
+          meaning = HapticLang.decodeSemantic(data['code']?.toString() ?? '')
+              .describe();
+        } on FormatException {
+          meaning = 'Message';
+        }
+        final entry =
+            ChatEntry(outgoing: true, meaning: meaning, text: text, key: key);
+        setState(() => chat.insert(0, entry));
+        _watchReceipts(key, entry);
+      }
+      return;
+    }
+
     SemanticMessage semantic;
     final code = data['code']?.toString();
     try {
@@ -293,8 +318,8 @@ class _ConnectSectionState extends State<ConnectSection>
     setState(() {
       received = text.isEmpty ? '(no text)' : text;
       receivedMeaning = semantic.describe();
-      receivedAt = DateTime.now();
-      receivedCount++;
+      receivedAt = DateTime.fromMillisecondsSinceEpoch(timestamp);
+      if (!history) receivedCount++;
       chat.insert(
           0,
           ChatEntry(
@@ -314,7 +339,19 @@ class _ConnectSectionState extends State<ConnectSection>
           .catchError((Object e) => debugPrint('Ack failed: $e'));
     }
 
+    // Recent history is shown but not vibrated again.
+    if (history) return;
     await app.playMessage(semantic, 'Received: ${semantic.describe()}');
+  }
+
+  void _watchReceipts(String key, ChatEntry entry) {
+    final ref = roomRef;
+    if (ref == null) return;
+    ackListeners.add(ref.child('acks/$key').onValue.listen((event) {
+      final value = event.snapshot.value;
+      final count = value is Map ? value.length : 0;
+      if (mounted) setState(() => entry.feltBy = count);
+    }, onError: (Object e) => debugPrint('Ack listen failed: $e')));
   }
 
   /// Messages from the earlier app version only had a priority type.
@@ -373,11 +410,8 @@ class _ConnectSectionState extends State<ConnectSection>
       if (mounted) setState(() => chat.insert(0, entry));
       final key = msgRef.key;
       if (key != null) {
-        ackListeners.add(ref.child('acks/$key').onValue.listen((event) {
-          final value = event.snapshot.value;
-          final count = value is Map ? value.length : 0;
-          if (mounted) setState(() => entry.feltBy = count);
-        }, onError: (Object e) => debugPrint('Ack listen failed: $e')));
+        seen.add(key);
+        _watchReceipts(key, entry);
       }
       await app.logActivity('Sent: ${m.describe()}');
       if (mounted) {
