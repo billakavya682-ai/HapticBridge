@@ -867,8 +867,8 @@ class _ConnectSectionState extends State<ConnectSection>
                 controller: sosPhone,
                 keyboardType: TextInputType.phone,
                 decoration: const InputDecoration(
-                  labelText: 'Emergency SMS number (no internet backup)',
-                  helperText: 'When there is no internet, Hold for SOS opens a '
+                  labelText: 'Emergency SMS number',
+                  helperText: 'Backup without internet: Hold for SOS opens a '
                       'text message with your location.',
                   helperMaxLines: 2,
                   prefixIcon: Icon(Icons.sms_outlined),
