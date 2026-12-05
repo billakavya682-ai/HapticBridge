@@ -37,6 +37,9 @@ class ChatEntry {
 
   /// For sent messages: how many other phones confirmed they felt it.
   int feltBy = 0;
+
+  /// For sent messages: how many other phones opened the chat and saw it.
+  int seenBy = 0;
 }
 
 /// One-tap messages for everyday situations.
@@ -133,6 +136,10 @@ class _ConnectSectionState extends State<ConnectSection>
   final chat = <ChatEntry>[];
   final ackListeners = <StreamSubscription<DatabaseEvent>>[];
 
+  /// Received messages not yet seen on screen. "Seen" receipts are stored
+  /// as `acks/seen_{message}/{uid}`, next to the "felt" receipts.
+  final unseen = <String>{};
+
   @override
   bool get wantKeepAlive => true;
 
@@ -140,6 +147,7 @@ class _ConnectSectionState extends State<ConnectSection>
   void initState() {
     super.initState();
     app.sosRequests.addListener(_onSosRequest);
+    app.connectOnScreen.addListener(_markSeen);
     WidgetsBinding.instance.addObserver(this);
     _restoreRoom();
     LocalStore.sosPhone().then((v) {
@@ -152,6 +160,7 @@ class _ConnectSectionState extends State<ConnectSection>
   @override
   void dispose() {
     app.sosRequests.removeListener(_onSosRequest);
+    app.connectOnScreen.removeListener(_markSeen);
     WidgetsBinding.instance.removeObserver(this);
     unawaited(disconnect(updateUi: false));
     room.dispose();
@@ -225,6 +234,7 @@ class _ConnectSectionState extends State<ConnectSection>
   /// manual Disconnect (turn off "Rejoin automatically" to stay out).
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _markSeen();
     if (state != AppLifecycleState.resumed || !autoRejoin) return;
     if (room.text.trim().isEmpty) return;
     if (connectedRoom != null && link == LinkState.connected) return;
@@ -293,6 +303,7 @@ class _ConnectSectionState extends State<ConnectSection>
 
     await disconnect(updateUi: false);
     seen.clear();
+    unseen.clear();
     chat.clear();
     setStatus(LinkState.connecting, 'Signing in...');
 
@@ -465,8 +476,12 @@ class _ConnectSectionState extends State<ConnectSection>
       return;
     }
 
-    // Delivery receipt: tell the sender this phone felt the message.
-    if (uid != null) {
+    unseen.add(key);
+    _markSeen();
+
+    // Felt receipt only when this phone really vibrates: older messages
+    // loaded on reopening are shown, not felt (except a missed SOS).
+    if (uid != null && (!history || missedSos)) {
       roomRef
           ?.child('acks/$key/$uid')
           .set(ServerValue.timestamp)
@@ -543,6 +558,30 @@ class _ConnectSectionState extends State<ConnectSection>
       final count = value is Map ? value.length : 0;
       if (mounted) setState(() => entry.feltBy = count);
     }, onError: (Object e) => debugPrint('Ack listen failed: $e')));
+    ackListeners.add(ref.child('acks/seen_$key').onValue.listen((event) {
+      final value = event.snapshot.value;
+      final count = value is Map ? value.length : 0;
+      if (mounted) setState(() => entry.seenBy = count);
+    }, onError: (Object e) => debugPrint('Seen listen failed: $e')));
+  }
+
+  /// Marks received messages as seen, only while this chat is on screen and
+  /// the app is in front.
+  void _markSeen() {
+    final uid = myUid;
+    final ref = roomRef;
+    if (unseen.isEmpty || uid == null || ref == null) return;
+    if (!app.connectOnScreen.value) return;
+    if (WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+    for (final key in unseen) {
+      ref
+          .child('acks/seen_$key/$uid')
+          .set(ServerValue.timestamp)
+          .catchError((Object e) => debugPrint('Seen failed: $e'));
+    }
+    unseen.clear();
   }
 
   /// Messages from the earlier app version only had a priority type.
@@ -735,18 +774,16 @@ class _ConnectSectionState extends State<ConnectSection>
                       style: const TextStyle(color: mutedText, fontSize: 11)),
                   if (e.outgoing) ...[
                     const SizedBox(width: 6),
-                    Icon(e.feltBy > 0 ? Icons.done_all : Icons.done,
+                    Icon(
+                        e.seenBy > 0 || e.feltBy > 0
+                            ? Icons.done_all
+                            : Icons.done,
                         size: 14,
-                        color: e.feltBy > 0 ? successColor : mutedText),
+                        color: _receiptColor(e)),
                     const SizedBox(width: 3),
-                    Text(
-                      e.feltBy > 0
-                          ? 'Felt by ${e.feltBy} phone${e.feltBy > 1 ? 's' : ''}'
-                          : 'Sent',
-                      style: TextStyle(
-                          color: e.feltBy > 0 ? successColor : mutedText,
-                          fontSize: 11),
-                    ),
+                    Text(_receiptText(e),
+                        style:
+                            TextStyle(color: _receiptColor(e), fontSize: 11)),
                   ],
                 ],
               ),
@@ -756,6 +793,21 @@ class _ConnectSectionState extends State<ConnectSection>
       ),
     );
   }
+
+  /// Sent (one grey tick) → Felt (two grey ticks: the phone vibrated)
+  /// → Seen (two blue ticks: the chat was opened).
+  String _receiptText(ChatEntry e) {
+    String phones(int n) => n > 1 ? ' by $n phones' : '';
+    if (e.seenBy > 0) return 'Seen${phones(e.seenBy)}';
+    if (e.feltBy > 0) return 'Felt${phones(e.feltBy)}';
+    return 'Sent';
+  }
+
+  Color _receiptColor(ChatEntry e) => e.seenBy > 0
+      ? Colors.lightBlueAccent
+      : e.feltBy > 0
+          ? Colors.white70
+          : mutedText;
 
   Color get statusColor => switch (link) {
         LinkState.connected => successColor,

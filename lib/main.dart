@@ -82,11 +82,13 @@ class _MainScreenState extends State<MainScreen> {
   void initState() {
     super.initState();
     notificationChannel.setMethodCallHandler(_onNativeCall);
+    labTab.addListener(_syncConnectOnScreen);
   }
 
   @override
   void dispose() {
     notificationChannel.setMethodCallHandler(null);
+    labTab.removeListener(_syncConnectOnScreen);
     labTab.dispose();
     super.dispose();
   }
@@ -127,6 +129,12 @@ class _MainScreenState extends State<MainScreen> {
   void go(int page, {int? lab}) {
     if (lab != null) labTab.value = lab;
     setState(() => index = page);
+    _syncConnectOnScreen();
+  }
+
+  void _syncConnectOnScreen() {
+    AppState.instance.connectOnScreen.value =
+        index == 3 && labTab.value == LabPage.connectTab;
   }
 
   @override
@@ -201,7 +209,10 @@ class _MainScreenState extends State<MainScreen> {
         backgroundColor: surface,
         indicatorColor: purple.withValues(alpha: .25),
         selectedIndex: index,
-        onDestinationSelected: (v) => setState(() => index = v),
+        onDestinationSelected: (v) {
+          setState(() => index = v);
+          _syncConnectOnScreen();
+        },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.home_outlined),

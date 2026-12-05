@@ -72,6 +72,10 @@ class AppState extends ChangeNotifier {
   /// Incremented by the Home SOS button; Lab → Connect sends the SOS.
   final ValueNotifier<int> sosRequests = ValueNotifier<int>(0);
 
+  /// True while Lab → Connect is the screen in front of the user, so
+  /// messages there can be marked as seen.
+  final ValueNotifier<bool> connectOnScreen = ValueNotifier<bool>(false);
+
   void updateRoom({String? id, required bool connected, int peers = 0}) {
     if (roomId == id && roomConnected == connected && roomPeers == peers) {
       return;
