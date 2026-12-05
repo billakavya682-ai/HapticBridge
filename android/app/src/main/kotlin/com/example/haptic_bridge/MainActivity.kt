@@ -102,6 +102,11 @@ class MainActivity : FlutterActivity() {
                     }
                 }
 
+                "setRoomListening" -> {
+                    SosWatchService.roomListening = call.argument<Boolean>("on") == true
+                    result.success(null)
+                }
+
                 "stopSosWatch" -> {
                     SosWatchService.stop(this)
                     result.success(true)

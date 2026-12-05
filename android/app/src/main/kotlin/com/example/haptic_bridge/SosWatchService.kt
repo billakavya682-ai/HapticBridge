@@ -43,6 +43,13 @@ class SosWatchService : Service() {
         @Volatile
         var appVisible = false
 
+        /** True while the Flutter Connect screen is connected and playing messages. */
+        @Volatile
+        var roomListening = false
+
+        /** Flutter plays it itself only when on screen and connected. */
+        val flutterPlays get() = appVisible && roomListening
+
         fun start(context: Context, room: String, databaseUrl: String?) {
             context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString("room", room)
@@ -140,12 +147,12 @@ class SosWatchService : Service() {
         val code = snapshot.child("code").getValue(String::class.java) ?: return
         if (!code.contains("|URG:E")) return
         if (snapshot.child("senderId").getValue(String::class.java) == uid) return
-        // On screen, Flutter plays and acknowledges it.
-        if (appVisible) return
+        // On screen and connected, Flutter plays and acknowledges it.
+        if (flutterPlays) return
         val text = snapshot.child("text").getValue(String::class.java) ?: ""
         val ack = roomRef?.child("acks/$key/$uid") ?: return
         ack.get().addOnSuccessListener { existing ->
-            if (existing.exists() || appVisible) return@addOnSuccessListener
+            if (existing.exists() || flutterPlays) return@addOnSuccessListener
             ack.setValue(ServerValue.TIMESTAMP)
             alert(text)
         }

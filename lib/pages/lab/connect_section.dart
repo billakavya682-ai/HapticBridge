@@ -164,11 +164,19 @@ class _ConnectSectionState extends State<ConnectSection>
     _reportRoom();
   }
 
-  void _reportRoom() => app.updateRoom(
-        id: connectedRoom ?? room.text.trim().toUpperCase(),
-        connected: link == LinkState.connected && connectedRoom != null,
-        peers: peers,
-      );
+  void _reportRoom() {
+    final connected = link == LinkState.connected && connectedRoom != null;
+    app.updateRoom(
+      id: connectedRoom ?? room.text.trim().toUpperCase(),
+      connected: connected,
+      peers: peers,
+    );
+    // While this screen is listening it plays messages itself; otherwise the
+    // background SOS service does, even with the app open.
+    hapticsChannel
+        .invokeMethod<void>('setRoomListening', {'on': connected})
+        .catchError((Object _) {});
+  }
 
   /// Restores the saved room and rejoins it if the user was connected last
   /// time (an emergency room is set up once, then always on).
@@ -788,8 +796,9 @@ class _ConnectSectionState extends State<ConnectSection>
                 child: connected
                     ? OutlinedButton.icon(
                         onPressed: () async {
+                          // Leaves the chat only: while "Rejoin
+                          // automatically" is on, an SOS is still felt.
                           manuallyDisconnected = true;
-                          _sosWatch(false);
                           await disconnect();
                         },
                         icon: const Icon(Icons.link_off),
@@ -809,8 +818,9 @@ class _ConnectSectionState extends State<ConnectSection>
                 value: autoRejoin,
                 title: const Text('Rejoin automatically'),
                 subtitle: const Text(
-                    'Emergency room: reconnects to this room every time the '
-                    'app opens, so SOS always works.'),
+                    'Emergency room: an SOS from this room is felt even after '
+                    'Disconnect or with the app closed, and the room rejoins '
+                    'when the app opens. Turn off to stop SOS alerts.'),
                 onChanged: (value) {
                   setState(() => autoRejoin = value);
                   LocalStore.setAutoConnect(value);
