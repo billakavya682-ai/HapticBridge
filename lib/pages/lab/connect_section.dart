@@ -798,7 +798,7 @@ class _ConnectSectionState extends State<ConnectSection>
   }
 
   /// Sent (one grey tick) → Felt (two grey ticks: the phone vibrated)
-  /// → Seen (two blue ticks: the chat was opened).
+  /// → Seen (two green ticks: the chat was opened).
   String _receiptText(ChatEntry e) {
     String phones(int n) => n > 1 ? ' by $n phones' : '';
     if (e.seenBy > 0) return 'Seen${phones(e.seenBy)}';
@@ -807,7 +807,7 @@ class _ConnectSectionState extends State<ConnectSection>
   }
 
   Color _receiptColor(ChatEntry e) => e.seenBy > 0
-      ? Colors.lightBlueAccent
+      ? successColor
       : e.feltBy > 0
           ? Colors.white70
           : mutedText;
