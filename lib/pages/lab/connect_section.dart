@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:geolocator/geolocator.dart';
 
 import '../../data/cloud_service.dart';
 import '../../data/local_store.dart';
@@ -90,6 +91,7 @@ class _ConnectSectionState extends State<ConnectSection>
   final room = TextEditingController(text: 'HAPTICBRIDGE01');
   final message = TextEditingController();
   final urlController = TextEditingController();
+  final sosPhone = TextEditingController();
 
   LinkState link = LinkState.disconnected;
   String status = 'Not connected';
@@ -138,6 +140,9 @@ class _ConnectSectionState extends State<ConnectSection>
     app.sosRequests.addListener(_onSosRequest);
     WidgetsBinding.instance.addObserver(this);
     _restoreRoom();
+    LocalStore.sosPhone().then((v) {
+      if (mounted) sosPhone.text = v;
+    });
     urlController.text = app.cloud.databaseUrl ?? '';
     checkNotificationAccess();
   }
@@ -150,6 +155,7 @@ class _ConnectSectionState extends State<ConnectSection>
     room.dispose();
     message.dispose();
     urlController.dispose();
+    sosPhone.dispose();
     super.dispose();
   }
 
@@ -226,15 +232,44 @@ class _ConnectSectionState extends State<ConnectSection>
 
   /// Home → Hold for SOS.
   Future<void> _onSosRequest() async {
+    final phone = sosPhone.text.trim();
+    // No internet: go straight to the text-message backup.
+    if (phone.isNotEmpty && link != LinkState.connected) {
+      unawaited(_smsBackup(phone));
+    }
     if (connectedRoom == null || link != LinkState.connected) {
-      await connect();
+      await connect(quiet: true);
     }
     if (connectedRoom == null) {
-      toast('SOS not sent: could not connect to the room. $status');
+      toast(phone.isEmpty
+          ? 'SOS not sent: no internet. Add an emergency SMS number in '
+              'Lab → Connect to send SOS without internet.'
+          : 'No internet: SOS text message prepared – press Send.');
       return;
     }
     await sendQuick(quickMessages.last);
     toast('SOS sent to room $connectedRoom.');
+  }
+
+  /// Opens the SMS app with an SOS text and location. SMS needs only mobile
+  /// signal, so it reaches the contact (and vibrates their phone) offline.
+  Future<void> _smsBackup(String phone) async {
+    var where = '';
+    try {
+      final pos = await Geolocator.getLastKnownPosition();
+      if (pos != null) {
+        where = ' My location: https://maps.google.com/?q='
+            '${pos.latitude.toStringAsFixed(5)},${pos.longitude.toStringAsFixed(5)}';
+      }
+    } catch (_) {}
+    final body = 'SOS! I need help.$where (HapticBridge emergency, '
+        '${HapticLang.encodeSemantic(quickMessages.last.message)})';
+    try {
+      await hapticsChannel
+          .invokeMethod<bool>('openSms', {'phone': phone, 'body': body});
+    } catch (e) {
+      debugPrint('SMS backup failed: $e');
+    }
   }
 
   SemanticMessage get outgoing => SemanticMessage(
@@ -826,6 +861,19 @@ class _ConnectSectionState extends State<ConnectSection>
                   LocalStore.setAutoConnect(value);
                   _sosWatch(value && connectedRoom != null);
                 },
+              ),
+              const SizedBox(height: 8),
+              TextField(
+                controller: sosPhone,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Emergency SMS number (no internet backup)',
+                  helperText: 'When there is no internet, Hold for SOS opens a '
+                      'text message with your location.',
+                  helperMaxLines: 2,
+                  prefixIcon: Icon(Icons.sms_outlined),
+                ),
+                onChanged: LocalStore.setSosPhone,
               ),
             ],
           ),

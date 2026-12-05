@@ -196,6 +196,17 @@ class LocalStore {
     return p.getString(_roomKey);
   }
 
+  /// Phone number for the SOS text-message backup (works without internet).
+  static Future<String> sosPhone() async {
+    final p = await _prefs;
+    return p.getString('hb_sos_phone') ?? '';
+  }
+
+  static Future<void> setSosPhone(String value) async {
+    final p = await _prefs;
+    await p.setString('hb_sos_phone', value);
+  }
+
   static Future<void> setLastRoom(String room) async {
     final p = await _prefs;
     await p.setString(_roomKey, room);

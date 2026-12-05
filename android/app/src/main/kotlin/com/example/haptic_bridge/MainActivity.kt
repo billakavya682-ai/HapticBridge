@@ -102,6 +102,20 @@ class MainActivity : FlutterActivity() {
                     }
                 }
 
+                "openSms" -> {
+                    try {
+                        val phone = call.argument<String>("phone") ?: ""
+                        val intent = Intent(
+                            Intent.ACTION_SENDTO,
+                            android.net.Uri.parse("smsto:" + android.net.Uri.encode(phone))
+                        ).putExtra("sms_body", call.argument<String>("body") ?: "SOS")
+                        startActivity(intent)
+                        result.success(true)
+                    } catch (e: Exception) {
+                        result.error("SMS", e.message, null)
+                    }
+                }
+
                 "setRoomListening" -> {
                     SosWatchService.roomListening = call.argument<Boolean>("on") == true
                     result.success(null)
