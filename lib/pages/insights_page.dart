@@ -202,7 +202,9 @@ class _InsightsPageState extends State<InsightsPage> {
                 else
                   AppCard(child: _ProgressChart(blocks)),
                 if (rec.items.isNotEmpty) ...[
-                  const SectionTitle('Per-signal accuracy'),
+                  const SectionTitle('Per-signal accuracy',
+                      subtitle: 'Weakest first: practise the red ones in '
+                          'Lab → Recognise.'),
                   AppCard(
                     child: Column(
                       children: [
@@ -321,7 +323,10 @@ class _InsightsPageState extends State<InsightsPage> {
           ),
           const SizedBox(height: 4),
           LinearProgressIndicator(
-            value: (accuracy ?? 0) / 100,
+            // A tried-but-missed signal still shows a red sliver.
+            value: accuracy == null
+                ? 0
+                : (accuracy / 100).clamp(0.03, 1.0).toDouble(),
             minHeight: 6,
             color: color,
             backgroundColor: Colors.white10,

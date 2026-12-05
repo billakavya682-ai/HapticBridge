@@ -99,6 +99,8 @@ class _ConnectSectionState extends State<ConnectSection>
   String? myUid;
   int peers = 0;
   bool sending = false;
+  /// Label of the quick message being sent, so only that chip shows it.
+  String? quickSending;
 
   // Message composer
   HapticEvent event = HapticEvent.message;
@@ -558,7 +560,13 @@ class _ConnectSectionState extends State<ConnectSection>
       toast('Connect to a room first.');
       return;
     }
-    await send(override: quick.message, overrideText: quick.text);
+    if (quickSending == quick.label) return;
+    setState(() => quickSending = quick.label);
+    try {
+      await send(override: quick.message, overrideText: quick.text);
+    } finally {
+      if (mounted) setState(() => quickSending = null);
+    }
   }
 
   Future<void> send({SemanticMessage? override, String? overrideText}) async {
@@ -572,7 +580,8 @@ class _ConnectSectionState extends State<ConnectSection>
     }
 
     final m = override?.normalized() ?? outgoing;
-    setState(() => sending = true);
+    final composed = override == null;
+    if (composed) setState(() => sending = true);
     try {
       final msgRef = ref.child('messages').push();
       final entry = ChatEntry(
@@ -612,7 +621,7 @@ class _ConnectSectionState extends State<ConnectSection>
     } catch (e) {
       toast('Message sending failed: ${CloudService.describeDatabaseError(e)}');
     } finally {
-      if (mounted) setState(() => sending = false);
+      if (composed && mounted) setState(() => sending = false);
     }
   }
 
@@ -886,13 +895,18 @@ class _ConnectSectionState extends State<ConnectSection>
           children: [
             for (final q in quickMessages)
               ActionChip(
-                avatar: Icon(q.icon,
-                    size: 18,
-                    color: q.message.urgency == Urgency.emergency
-                        ? errorColor
-                        : purpleLight),
+                avatar: quickSending == q.label
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2))
+                    : Icon(q.icon,
+                        size: 18,
+                        color: q.message.urgency == Urgency.emergency
+                            ? errorColor
+                            : purpleLight),
                 label: Text(q.label),
-                onPressed: connected && !sending ? () => sendQuick(q) : null,
+                onPressed: connected ? () => sendQuick(q) : null,
               ),
           ],
         ),

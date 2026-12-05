@@ -89,9 +89,19 @@ class _CreatePageState extends State<CreatePage> {
     });
   }
 
+  /// The typed code, cleaned up. An empty box uses the code built above.
+  String _codeInput() {
+    var text = semanticCodeController.text.trim().replaceAll(' ', '');
+    if (text.isEmpty) {
+      text = message.toCode();
+      semanticCodeController.text = text;
+    }
+    return text.toUpperCase();
+  }
+
   void decodeSemanticCode() {
     try {
-      final value = HapticLang.decodeSemantic(semanticCodeController.text);
+      final value = HapticLang.decodeSemantic(_codeInput());
       setState(() {
         semanticDecoded = value.describe();
         semanticError = '';
@@ -106,7 +116,7 @@ class _CreatePageState extends State<CreatePage> {
 
   void loadIntoComposer() {
     try {
-      final value = HapticLang.decodeSemantic(semanticCodeController.text);
+      final value = HapticLang.decodeSemantic(_codeInput());
       setState(() {
         event = value.event;
         urgency = value.urgency;
@@ -397,7 +407,8 @@ class _CreatePageState extends State<CreatePage> {
         ),
       ),
       const SectionTitle('Decode a HapticLang code',
-          subtitle: 'Paste a code, e.g. HL1|NAV|DIR:R|URG:M|DST:F|CNF:0'),
+          subtitle: 'Paste a code, e.g. HL1|NAV|DIR:R|URG:M|DST:F|CNF:0. '
+              'Leave it empty to decode the code built above.'),
       TextField(
         controller: semanticCodeController,
         decoration: const InputDecoration(hintText: 'HL1|...'),

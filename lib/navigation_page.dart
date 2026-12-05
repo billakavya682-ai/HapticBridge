@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
@@ -24,6 +25,29 @@ const _userAgent = 'HapticBridge/1.0 (hackathon prototype; Flutter)';
 enum TravelMode { walk, drive }
 
 /// One manoeuvre of a calculated route.
+/// Location updates that keep coming with the screen off: on Android a
+/// small notification keeps GPS running while you walk with the phone in a
+/// pocket, so turn vibrations still arrive.
+LocationSettings navigationLocationSettings(String title) {
+  if (defaultTargetPlatform == TargetPlatform.android) {
+    return AndroidSettings(
+      accuracy: LocationAccuracy.bestForNavigation,
+      distanceFilter: 3,
+      intervalDuration: const Duration(seconds: 1),
+      foregroundNotificationConfig: ForegroundNotificationConfig(
+        notificationTitle: title,
+        notificationText: 'You will feel each turn with the screen off.',
+        enableWakeLock: true,
+        setOngoing: true,
+      ),
+    );
+  }
+  return const LocationSettings(
+    accuracy: LocationAccuracy.bestForNavigation,
+    distanceFilter: 3,
+  );
+}
+
 class RouteStep {
   const RouteStep({
     required this.location,
@@ -80,6 +104,9 @@ class _NavigationPageState extends State<NavigationPage> {
   List<double> cumulative = [];
   List<RouteStep> steps = [];
   int stepIndex = 0;
+
+  /// Index in [routePoints] of each step's manoeuvre.
+  List<int> stepRouteIndex = [];
   double routeDistance = 0;
   double routeDuration = 0;
   double remainingMeters = 0;
@@ -158,12 +185,19 @@ class _NavigationPageState extends State<NavigationPage> {
     } catch (_) {
       // Not available on every device; the live stream follows anyway.
     }
+    await _listenToGps();
+  }
+
+  /// While navigating, the stream keeps running with the screen off.
+  Future<void> _listenToGps() async {
     await positionSubscription?.cancel();
     positionSubscription = Geolocator.getPositionStream(
-      locationSettings: const LocationSettings(
-        accuracy: LocationAccuracy.bestForNavigation,
-        distanceFilter: 3,
-      ),
+      locationSettings: navigating
+          ? navigationLocationSettings('Navigation is on')
+          : const LocationSettings(
+              accuracy: LocationAccuracy.bestForNavigation,
+              distanceFilter: 3,
+            ),
     ).listen(_onPosition, onError: (Object error) {
       _setStatus('GPS error: $error');
     });
@@ -452,6 +486,9 @@ class _NavigationPageState extends State<NavigationPage> {
       routePoints = points;
       cumulative = sums;
       steps = parsed;
+      stepRouteIndex = [
+        for (final st in parsed) _nearestIndexIn(points, st.location)
+      ];
       stepIndex = 0;
       alerted.clear();
       routeDistance = (route['distance'] as num).toDouble();
@@ -500,6 +537,7 @@ class _NavigationPageState extends State<NavigationPage> {
       status = null;
       alerted.clear();
     });
+    unawaited(_listenToGps());
     final p = currentPosition;
     if (p != null) {
       _moveMap(LatLng(p.latitude, p.longitude), 17.5);
@@ -512,6 +550,20 @@ class _NavigationPageState extends State<NavigationPage> {
     await AppState.instance.stop();
     if (!mounted) return;
     setState(() => navigating = false);
+    unawaited(_listenToGps());
+  }
+
+  int _nearestIndexIn(List<LatLng> points, LatLng p) {
+    var best = 0;
+    var bestDistance = double.infinity;
+    for (var i = 0; i < points.length; i++) {
+      final d = _distance(p, points[i]);
+      if (d < bestDistance) {
+        bestDistance = d;
+        best = i;
+      }
+    }
+    return best;
   }
 
   /// Index of the route point nearest to [point] and the distance to it.
@@ -539,6 +591,7 @@ class _NavigationPageState extends State<NavigationPage> {
         arrived = true;
         remainingMeters = 0;
       });
+      unawaited(_listenToGps());
       await _vibrate('arrive', '', 0);
       return;
     }
@@ -566,32 +619,41 @@ class _NavigationPageState extends State<NavigationPage> {
       return;
     }
 
-    var next = steps[stepIndex];
-    var d = _distance(me, next.location);
-    // Passed the manoeuvre: move on to the next one.
-    if (d < 20 && next.type != 'arrive' && stepIndex < steps.length - 1) {
-      if (!alerted.contains('$stepIndex:near')) {
-        alerted.add('$stepIndex:near');
-        unawaited(_vibrate(next.type, next.modifier, d));
-      }
+    // Follow progress along the route, not just closeness to each turn: GPS
+    // is often 20-30 m off, so a turn can be passed without ever getting
+    // within a few metres of it.
+    var advanced = false;
+    while (stepIndex < steps.length - 1 &&
+        stepIndex < stepRouteIndex.length &&
+        (stepRouteIndex[stepIndex] < index ||
+            _distance(me, steps[stepIndex].location) < 15)) {
       stepIndex++;
-      next = steps[stepIndex];
-      d = _distance(me, next.location);
+      advanced = true;
     }
+    final next = steps[stepIndex];
+    final alongRoute = stepIndex < stepRouteIndex.length
+        ? cumulative[stepRouteIndex[stepIndex]] - cumulative[index]
+        : -1.0;
+    final d = alongRoute >= 0
+        ? alongRoute + offRoute
+        : _distance(me, next.location);
+    if (advanced && mounted) setState(() {});
     setState(() {
       remainingMeters = remaining;
       metersToStep = d;
     });
 
     if (next.type == 'arrive') return;
+    // Not awaited, so GPS updates keep flowing while the cue plays.
     if (d <= nearCueMeters && !alerted.contains('$stepIndex:near')) {
       alerted.add('$stepIndex:near');
-      await _vibrate(next.type, next.modifier, d);
+      alerted.add('$stepIndex:far');
+      unawaited(_vibrate(next.type, next.modifier, d));
     } else if (d <= farCueMeters &&
         d > nearCueMeters &&
         !alerted.contains('$stepIndex:far')) {
       alerted.add('$stepIndex:far');
-      await _vibrate(next.type, next.modifier, d);
+      unawaited(_vibrate(next.type, next.modifier, d));
     }
   }
 

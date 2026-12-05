@@ -63,6 +63,7 @@ class _GpsSectionState extends State<GpsSection>
 
   /// Heading from GPS movement (null when standing still).
   double? gpsCourse;
+  DateTime gpsCourseAt = DateTime.fromMillisecondsSinceEpoch(0);
   String headingSource = '';
 
   @override
@@ -202,10 +203,7 @@ class _GpsSectionState extends State<GpsSection>
       if (!active || mySession != session) return; // arrived immediately
 
       positionListener = Geolocator.getPositionStream(
-        locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.high,
-          distanceFilter: 3,
-        ),
+        locationSettings: navigationLocationSettings('GPS guidance is on'),
       ).listen(
         (position) => updateGps(position, target.lat, target.lon),
         onError: (e) {
@@ -267,18 +265,25 @@ class _GpsSectionState extends State<GpsSection>
       setState(() {});
       return;
     }
+    // GPS course is in charge only while fixes keep coming (walking). When
+    // the user stops, no new fix arrives, so hand over to the compass.
+    if (gpsCourse != null &&
+        DateTime.now().difference(gpsCourseAt) > const Duration(seconds: 4)) {
+      gpsCourse = null;
+    }
     if (gpsCourse != null) {
       setState(() {});
       return; // walking: GPS course is in charge
     }
     final dir = relativeDirection(bearing!, compassHeading!);
-    final changed = dir != relative;
     setState(() {
       heading = compassHeading;
       headingSource = 'compass';
       relative = dir;
     });
-    if (changed) cue(dir, DistanceBand.fromMeters(distance!));
+    // cue() skips repeats itself; a turn missed by its rate limit is
+    // played on the next compass reading.
+    cue(dir, DistanceBand.fromMeters(distance!));
   }
 
   /// Direction of travel: GPS course while moving, otherwise derived from the
@@ -323,6 +328,7 @@ class _GpsSectionState extends State<GpsSection>
     );
 
     gpsCourse = courseOf(now);
+    if (gpsCourse != null) gpsCourseAt = DateTime.now();
     final course = effectiveHeading;
     final prev = previous;
     if (prev == null ||
@@ -378,7 +384,9 @@ class _GpsSectionState extends State<GpsSection>
         now.difference(lastCue) < const Duration(seconds: 12)) {
       return;
     }
-    if (!force && now.difference(lastCue) < const Duration(seconds: 4)) return;
+    if (!force && now.difference(lastCue) < const Duration(milliseconds: 2500)) {
+      return;
+    }
     lastCue = now;
     lastCueDirection = dir;
     lastCueBand = band;
