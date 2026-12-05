@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../../data/cloud_service.dart';
 import '../../data/local_store.dart';
+import '../../haptics/haptic_engine.dart' show hapticsChannel;
 import '../../haptics/haptic_lang.dart';
 import '../../haptics/haptic_models.dart';
 import '../../state/app_state.dart';
@@ -303,6 +304,7 @@ class _ConnectSectionState extends State<ConnectSection>
       connectedRoom = id;
       await LocalStore.setLastRoom(id);
       setStatus(LinkState.connected, 'Connected to $id');
+      if (autoRejoin) _sosWatch(true);
     } on TimeoutException {
       await disconnect(updateUi: false);
       const text = 'The database did not respond. Most likely no Realtime '
@@ -385,6 +387,14 @@ class _ConnectSectionState extends State<ConnectSection>
         uid != null &&
         !await _alreadyFelt(key, uid);
 
+    // In the background the SOS service plays and acknowledges emergencies.
+    if (!history &&
+        semantic.urgency == Urgency.emergency &&
+        autoRejoin &&
+        WidgetsBinding.instance.lifecycleState != AppLifecycleState.resumed) {
+      return;
+    }
+
     // Delivery receipt: tell the sender this phone felt the message.
     if (uid != null) {
       roomRef
@@ -402,6 +412,20 @@ class _ConnectSectionState extends State<ConnectSection>
     // Other recent history is shown but not vibrated again.
     if (history) return;
     await app.playMessage(semantic, 'Received: ${semantic.describe()}');
+  }
+
+  /// Background watcher (Android service) so an SOS is felt even when the
+  /// app is closed.
+  void _sosWatch(bool on) {
+    final room = connectedRoom;
+    final call = on && room != null
+        ? hapticsChannel.invokeMethod<bool>(
+            'startSosWatch', {'room': room, 'url': app.cloud.databaseUrl})
+        : hapticsChannel.invokeMethod<bool>('stopSosWatch');
+    call.catchError((Object e) {
+      debugPrint('SOS watch: $e');
+      return false;
+    });
   }
 
   Future<bool> _alreadyFelt(String key, String uid) async {
@@ -740,6 +764,7 @@ class _ConnectSectionState extends State<ConnectSection>
                     ? OutlinedButton.icon(
                         onPressed: () async {
                           manuallyDisconnected = true;
+                          _sosWatch(false);
                           await disconnect();
                         },
                         icon: const Icon(Icons.link_off),
@@ -764,6 +789,7 @@ class _ConnectSectionState extends State<ConnectSection>
                 onChanged: (value) {
                   setState(() => autoRejoin = value);
                   LocalStore.setAutoConnect(value);
+                  _sosWatch(value && connectedRoom != null);
                 },
               ),
             ],

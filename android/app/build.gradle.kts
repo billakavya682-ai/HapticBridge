@@ -50,3 +50,11 @@ android {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Same Firebase SDK as the Flutter plugins (firebase_core 3.15.2), used by
+    // SosWatchService to listen to the emergency room in the background.
+    implementation(platform("com.google.firebase:firebase-bom:33.16.0"))
+    implementation("com.google.firebase:firebase-database")
+    implementation("com.google.firebase:firebase-auth")
+}

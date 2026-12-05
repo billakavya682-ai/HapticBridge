@@ -87,6 +87,26 @@ class MainActivity : FlutterActivity() {
             HAPTICS_CHANNEL
         ).setMethodCallHandler { call, result ->
             when (call.method) {
+                "startSosWatch" -> {
+                    val room = call.argument<String>("room")
+                    if (room == null) {
+                        result.success(false)
+                    } else {
+                        askNotificationPermission()
+                        try {
+                            SosWatchService.start(this, room, call.argument<String>("url"))
+                            result.success(true)
+                        } catch (e: Exception) {
+                            result.error("SOS_WATCH", e.message, null)
+                        }
+                    }
+                }
+
+                "stopSosWatch" -> {
+                    SosWatchService.stop(this)
+                    result.success(true)
+                }
+
                 "getCapabilities" -> {
                     try {
                         result.success(hapticCapabilities())
@@ -220,6 +240,25 @@ class MainActivity : FlutterActivity() {
             }
         }
         return map
+    }
+
+    override fun onResume() {
+        super.onResume()
+        SosWatchService.appVisible = true
+    }
+
+    override fun onPause() {
+        SosWatchService.appVisible = false
+        super.onPause()
+    }
+
+    private fun askNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            android.content.pm.PackageManager.PERMISSION_GRANTED
+        ) {
+            requestPermissions(arrayOf(android.Manifest.permission.POST_NOTIFICATIONS), 7)
+        }
     }
 
     override fun onDestroy() {
