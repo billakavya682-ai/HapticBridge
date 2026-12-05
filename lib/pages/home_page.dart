@@ -77,6 +77,8 @@ class HomePage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 14),
+            _sosCard(context, app),
+            const SizedBox(height: 14),
 
             // Device status
             AppCard(
@@ -145,7 +147,8 @@ class HomePage extends StatelessWidget {
                     avatar: const Icon(Icons.vibration, size: 16),
                     label: Text(p.name),
                     onPressed: () async {
-                      final outcome = await app.play(p, 'Quick test: ${p.name}');
+                      final outcome =
+                          await app.play(p, 'Quick test: ${p.name}');
                       if (context.mounted) showPlayOutcome(context, outcome);
                     },
                   ),
@@ -153,20 +156,31 @@ class HomePage extends StatelessWidget {
             ),
 
             const SectionTitle('Explore HapticBridge'),
-            feature(Icons.text_fields, 'Create a haptic message',
-                'Encode meaning or text into HapticLang and play it.', () => go(1)),
+            feature(
+                Icons.text_fields,
+                'Create a haptic message',
+                'Encode meaning or text into HapticLang and play it.',
+                () => go(1)),
             feature(Icons.school, 'Learn HapticLang',
                 'Lessons, letter codes and a knowledge quiz.', () => go(2)),
-            feature(Icons.tune, 'Adaptive signals',
+            feature(
+                Icons.tune,
+                'Adaptive signals',
                 'Same message, different environments and urgency.',
                 () => go(3, lab: LabPage.adaptiveTab)),
-            feature(Icons.hearing_disabled, 'Recognition test',
+            feature(
+                Icons.hearing_disabled,
+                'Recognition test',
                 'Feel a pattern, name it, measure your accuracy.',
                 () => go(3, lab: LabPage.recognitionTab)),
-            feature(Icons.phone_android, 'Phone-to-Phone',
+            feature(
+                Icons.phone_android,
+                'Phone-to-Phone',
                 'Send HapticLang messages through Firebase.',
                 () => go(3, lab: LabPage.connectTab)),
-            feature(Icons.navigation, 'GPS Navigation',
+            feature(
+                Icons.navigation,
+                'GPS Navigation',
                 'Direction and distance felt as vibration.',
                 () => go(3, lab: LabPage.gpsTab)),
             feature(Icons.insights, 'Usage Insights',
@@ -188,6 +202,70 @@ class HomePage extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+
+  /// Emergency card: the room is set up once in Lab → Connect, then SOS is a
+  /// single long press from Home.
+  Widget _sosCard(BuildContext context, AppState app) {
+    final ready = app.roomConnected;
+    final room = app.roomId ?? '';
+    return AppCard(
+      borderColor: errorColor.withValues(alpha: 0.6),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(ready ? Icons.wifi_tethering : Icons.portable_wifi_off,
+                  color: ready ? successColor : mutedText),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  ready
+                      ? 'Emergency room $room · ${app.roomPeers} other '
+                          'phone${app.roomPeers == 1 ? '' : 's'} listening'
+                      : room.isEmpty
+                          ? 'No emergency room yet'
+                          : 'Emergency room $room · not connected',
+                  style: const TextStyle(fontWeight: FontWeight.bold),
+                ),
+              ),
+              TextButton(
+                onPressed: () => go(3, lab: LabPage.connectTab),
+                child: Text(ready ? 'Open' : 'Set up'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            height: 56,
+            child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: errorColor,
+                foregroundColor: Colors.white,
+              ),
+              onPressed: () => showMessage(
+                  context, 'Hold the button to send SOS to room $room.'),
+              onLongPress: () {
+                app.requestSos();
+                showMessage(context, 'Sending SOS to room $room…');
+              },
+              icon: const Icon(Icons.sos, size: 28),
+              label: const Text('Hold for SOS',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+            ),
+          ),
+          const SizedBox(height: 6),
+          const Text(
+            'Everyone in your room feels an emergency vibration and sees '
+            'your message. Set the room up once; the app rejoins it when '
+            'opened.',
+            style: TextStyle(color: mutedText, fontSize: 12),
+          ),
+        ],
+      ),
     );
   }
 }

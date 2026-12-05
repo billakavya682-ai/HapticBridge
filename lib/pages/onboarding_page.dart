@@ -216,7 +216,8 @@ class _OnboardingPageState extends State<OnboardingPage> {
             style: const TextStyle(fontSize: 28, fontWeight: FontWeight.bold)),
         const SizedBox(height: 10),
         Text(body,
-            style: const TextStyle(color: mutedText, fontSize: 16, height: 1.4)),
+            style:
+                const TextStyle(color: mutedText, fontSize: 16, height: 1.4)),
         const SizedBox(height: 20),
         child,
       ],
@@ -267,7 +268,9 @@ class _ExampleCard extends StatelessWidget {
                   children: [
                     const Text('THE PHONE COMMUNICATES',
                         style: TextStyle(
-                            color: purpleLight, fontSize: 11, letterSpacing: 1)),
+                            color: purpleLight,
+                            fontSize: 11,
+                            letterSpacing: 1)),
                     const SizedBox(height: 4),
                     Text(after),
                   ],

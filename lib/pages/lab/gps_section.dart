@@ -117,7 +117,8 @@ class _GpsSectionState extends State<GpsSection>
       if (mySession != session) return;
       setState(() => gpsStatus = 'Getting GPS position...');
       final position = await Geolocator.getCurrentPosition(
-        locationSettings: const LocationSettings(accuracy: LocationAccuracy.high),
+        locationSettings:
+            const LocationSettings(accuracy: LocationAccuracy.high),
       ).timeout(const Duration(seconds: 30));
       if (!mounted || mySession != session) return;
       setState(() {
@@ -154,9 +155,12 @@ class _GpsSectionState extends State<GpsSection>
     final lat = double.tryParse(latitude.text.trim());
     final lon = double.tryParse(longitude.text.trim());
 
-    if (lat == null || lon == null ||
-        lat < -90 || lat > 90 ||
-        lon < -180 || lon > 180) {
+    if (lat == null ||
+        lon == null ||
+        lat < -90 ||
+        lat > 90 ||
+        lon < -180 ||
+        lon > 180) {
       return null;
     }
     return (lat: lat, lon: lon);
@@ -449,8 +453,14 @@ class _GpsSectionState extends State<GpsSection>
 
   static String compass(double degrees) {
     const names = [
-      'North', 'North-East', 'East', 'South-East',
-      'South', 'South-West', 'West', 'North-West',
+      'North',
+      'North-East',
+      'East',
+      'South-East',
+      'South',
+      'South-West',
+      'West',
+      'North-West',
     ];
     return names[((degrees + 22.5) % 360 / 45).floor() % 8];
   }
@@ -469,7 +479,8 @@ class _GpsSectionState extends State<GpsSection>
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Row(children: [
-                metric('Latitude', c == null ? '--' : c.latitude.toStringAsFixed(6)),
+                metric('Latitude',
+                    c == null ? '--' : c.latitude.toStringAsFixed(6)),
                 metric('Longitude',
                     c == null ? '--' : c.longitude.toStringAsFixed(6)),
               ]),

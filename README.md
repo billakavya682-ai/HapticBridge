@@ -146,6 +146,11 @@ for demos. For production, add App Check and real accounts.
 * **Delivery receipts:** the receiver writes `rooms/{ROOM}/acks/{msgId}/{uid}`;
   the sender's bubble changes from "Sent" to "Felt by N phone(s)".
 * **Quick messages:** On my way, Come here, I am OK, SOS (emergency urgency).
+* **Emergency room:** the room is set up once; the app remembers it and rejoins
+  it automatically when opened (until you tap Disconnect). Home has a red
+  **Hold for SOS** button that sends SOS to that room with one long press.
+* **Late joiners:** a phone that joins sees the last 10 minutes of messages
+  (shown, not re-vibrated) and sends receipts for them.
 * **Private rooms:** the dice button creates a random code (e.g. `HB-7KQ2MX`),
   the copy button shares it.
 

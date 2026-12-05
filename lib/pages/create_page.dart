@@ -84,7 +84,8 @@ class _CreatePageState extends State<CreatePage> {
 
   void decodeVibration() {
     setState(() {
-      vibrationDecode = HapticLang.decodeSemanticPattern(renderSemantic().timings);
+      vibrationDecode =
+          HapticLang.decodeSemanticPattern(renderSemantic().timings);
     });
   }
 
@@ -181,7 +182,8 @@ class _CreatePageState extends State<CreatePage> {
       setState(() {});
       return;
     }
-    final outcome = await app.playRendered(rendered, 'Haptic message: $encoded');
+    final outcome =
+        await app.playRendered(rendered, 'Haptic message: $encoded');
     if (mounted) showPlayOutcome(context, outcome);
   }
 
@@ -211,8 +213,9 @@ class _CreatePageState extends State<CreatePage> {
             selected: mode,
             label: (m) =>
                 m == CreateMode.semantic ? 'Semantic message' : 'Text message',
-            icon: (m) =>
-                m == CreateMode.semantic ? Icons.account_tree : Icons.text_fields,
+            icon: (m) => m == CreateMode.semantic
+                ? Icons.account_tree
+                : Icons.text_fields,
             onSelected: (m) => setState(() => mode = m),
           ),
           const SizedBox(height: 8),
@@ -294,7 +297,8 @@ class _CreatePageState extends State<CreatePage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const Text('HAPTICLANG CODE',
-                style: TextStyle(color: mutedText, fontSize: 11, letterSpacing: 1)),
+                style: TextStyle(
+                    color: mutedText, fontSize: 11, letterSpacing: 1)),
             const SizedBox(height: 4),
             SelectableText(
               m.toCode(),
@@ -307,7 +311,8 @@ class _CreatePageState extends State<CreatePage> {
             Text(m.describe(), style: const TextStyle(color: mutedText)),
             const Divider(height: 22),
             const Text('TACTILE SEQUENCE (played in this order)',
-                style: TextStyle(color: mutedText, fontSize: 11, letterSpacing: 1)),
+                style: TextStyle(
+                    color: mutedText, fontSize: 11, letterSpacing: 1)),
             const SizedBox(height: 6),
             for (final field in HapticLang.fields(m))
               Padding(
@@ -363,7 +368,8 @@ class _CreatePageState extends State<CreatePage> {
             ),
             if (vibrationDecode != null) _decodeResult(vibrationDecode!, m),
             Theme(
-              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              data:
+                  Theme.of(context).copyWith(dividerColor: Colors.transparent),
               child: ExpansionTile(
                 tilePadding: EdgeInsets.zero,
                 title: const Text('Why does it feel like this?',
@@ -505,7 +511,8 @@ class _CreatePageState extends State<CreatePage> {
         ),
         if (textVibrationDecode != null)
           InfoBanner(
-            icon: textVibrationDecode!.ok ? Icons.verified : Icons.error_outline,
+            icon:
+                textVibrationDecode!.ok ? Icons.verified : Icons.error_outline,
             color: textVibrationDecode!.ok ? successColor : errorColor,
             text: textVibrationDecode!.ok
                 ? 'Text recovered from the vibration timings: '
@@ -532,8 +539,7 @@ class _CreatePageState extends State<CreatePage> {
         icon: const Icon(Icons.translate),
         label: const Text('Decode Code'),
       ),
-      if (decoded.isNotEmpty)
-        AppCard(child: Text('Decoded message: $decoded')),
+      if (decoded.isNotEmpty) AppCard(child: Text('Decoded message: $decoded')),
       if (error.isNotEmpty)
         InfoBanner(text: error, icon: Icons.error_outline, color: errorColor),
       const SizedBox(height: 12),
@@ -568,8 +574,7 @@ class _CreatePageState extends State<CreatePage> {
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
             title: const Text('Automatic repetition'),
-            subtitle: const Text(
-                'Based on urgency, environment and profile'),
+            subtitle: const Text('Based on urgency, environment and profile'),
             value: autoRepeat,
             onChanged: (v) => setState(() {
               autoRepeat = v;

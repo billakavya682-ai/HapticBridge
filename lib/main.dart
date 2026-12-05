@@ -101,7 +101,8 @@ class _MainScreenState extends State<MainScreen> {
 
     // Avoid a vibration storm when many notifications arrive together.
     final now = DateTime.now();
-    if (now.difference(_lastNotification) < const Duration(milliseconds: 1500)) {
+    if (now.difference(_lastNotification) <
+        const Duration(milliseconds: 1500)) {
       return;
     }
     _lastNotification = now;
@@ -116,7 +117,9 @@ class _MainScreenState extends State<MainScreen> {
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Notification: $title\nFelt as: ${message.describe()}')),
+        SnackBar(
+            content:
+                Text('Notification: $title\nFelt as: ${message.describe()}')),
       );
     }
   }

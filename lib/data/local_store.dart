@@ -24,7 +24,8 @@ class LocalStore {
   static const _roomKey = 'hb_last_room';
   static const _onboardedKey = 'hb_onboarded';
 
-  static Future<SharedPreferences> get _prefs => SharedPreferences.getInstance();
+  static Future<SharedPreferences> get _prefs =>
+      SharedPreferences.getInstance();
 
   // --- Original API ----------------------------------------------------------
 
@@ -131,7 +132,8 @@ class LocalStore {
     final raw = p.getString(_quizKey);
     if (raw == null) return const QuizStats.empty();
     try {
-      return QuizStats.fromJson(Map<String, dynamic>.from(jsonDecode(raw) as Map));
+      return QuizStats.fromJson(
+          Map<String, dynamic>.from(jsonDecode(raw) as Map));
     } catch (e) {
       debugPrint('Quiz stats unreadable: $e');
       return const QuizStats.empty();
@@ -197,5 +199,17 @@ class LocalStore {
   static Future<void> setLastRoom(String room) async {
     final p = await _prefs;
     await p.setString(_roomKey, room);
+  }
+
+  /// True after the user connected to a room and did not disconnect: the app
+  /// then rejoins that room automatically when it opens.
+  static Future<bool> autoConnect() async {
+    final p = await _prefs;
+    return p.getBool('hb_auto_connect') ?? false;
+  }
+
+  static Future<void> setAutoConnect(bool value) async {
+    final p = await _prefs;
+    await p.setBool('hb_auto_connect', value);
   }
 }

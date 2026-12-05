@@ -273,8 +273,8 @@ class _NavigationPageState extends State<NavigationPage> {
         ));
       }
       if (me != null) {
-        found.sort((a, b) =>
-            _distance(me, a.point).compareTo(_distance(me, b.point)));
+        found.sort(
+            (a, b) => _distance(me, a.point).compareTo(_distance(me, b.point)));
       }
       setState(() {
         results = found;
@@ -380,15 +380,16 @@ class _NavigationPageState extends State<NavigationPage> {
     }
   }
 
-  Future<Map<String, dynamic>> _requestRoute(String base, LatLng from,
-      LatLng to) async {
+  Future<Map<String, dynamic>> _requestRoute(
+      String base, LatLng from, LatLng to) async {
     final uri = Uri.parse(
       '$base/route/v1/driving/'
       '${from.longitude},${from.latitude};${to.longitude},${to.latitude}'
       '?overview=full&geometries=geojson&steps=true',
     );
-    final response = await http.get(uri, headers: {'User-Agent': _userAgent})
-        .timeout(const Duration(seconds: 20));
+    final response = await http.get(uri, headers: {
+      'User-Agent': _userAgent
+    }).timeout(const Duration(seconds: 20));
     if (response.statusCode != 200) {
       throw Exception('routing service returned ${response.statusCode}');
     }
@@ -412,8 +413,8 @@ class _NavigationPageState extends State<NavigationPage> {
         route = await _requestRoute(
             'https://routing.openstreetmap.de/routed-car', from, to);
       } catch (_) {
-        route = await _requestRoute(
-            'https://router.project-osrm.org', from, to);
+        route =
+            await _requestRoute('https://router.project-osrm.org', from, to);
       }
     }
 
@@ -643,8 +644,8 @@ class _NavigationPageState extends State<NavigationPage> {
     return '${minutes ~/ 60} h ${minutes % 60} min';
   }
 
-  String get arrivalTime => TimeOfDay.fromDateTime(DateTime.now()
-          .add(Duration(seconds: remainingSeconds.round())))
+  String get arrivalTime => TimeOfDay.fromDateTime(
+          DateTime.now().add(Duration(seconds: remainingSeconds.round())))
       .format(context);
 
   IconData _iconFor(String type, String modifier) {
@@ -1019,8 +1020,7 @@ class _NavigationPageState extends State<NavigationPage> {
                           child: SizedBox(
                               width: 18,
                               height: 18,
-                              child:
-                                  CircularProgressIndicator(strokeWidth: 2)),
+                              child: CircularProgressIndicator(strokeWidth: 2)),
                         )
                       : searchController.text.isEmpty
                           ? null
@@ -1181,8 +1181,8 @@ class _NavigationPageState extends State<NavigationPage> {
             Container(
               width: 56,
               height: 56,
-              decoration: const BoxDecoration(
-                  color: purple, shape: BoxShape.circle),
+              decoration:
+                  const BoxDecoration(color: purple, shape: BoxShape.circle),
               child: Icon(
                   next == null
                       ? Icons.straight

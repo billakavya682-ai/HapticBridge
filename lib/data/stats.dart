@@ -22,7 +22,8 @@ class Tally {
   final int attempts;
   final int correct;
 
-  Tally add(bool isCorrect) => Tally(attempts + 1, correct + (isCorrect ? 1 : 0));
+  Tally add(bool isCorrect) =>
+      Tally(attempts + 1, correct + (isCorrect ? 1 : 0));
 
   /// Recognition Accuracy = (Correct Answers / Total Attempts) × 100.
   /// Null when there are no attempts (shown as "–", never as a fake 0%).
@@ -102,7 +103,8 @@ class RecognitionStats {
       log: rawLog is List
           ? rawLog
               .whereType<Map>()
-              .map((e) => RecognitionEntry.fromJson(Map<String, dynamic>.from(e)))
+              .map((e) =>
+                  RecognitionEntry.fromJson(Map<String, dynamic>.from(e)))
               .toList()
           : const [],
     );
@@ -122,7 +124,8 @@ class RecognitionStats {
   RecognitionStats record(RecognitionEntry entry) {
     final newCategories = Map<String, Tally>.from(categories);
     newCategories[entry.category] =
-        (newCategories[entry.category] ?? const Tally.empty()).add(entry.correct);
+        (newCategories[entry.category] ?? const Tally.empty())
+            .add(entry.correct);
     final key = '${entry.category}:${entry.item}';
     final newItems = Map<String, Tally>.from(items);
     newItems[key] = (newItems[key] ?? const Tally.empty()).add(entry.correct);

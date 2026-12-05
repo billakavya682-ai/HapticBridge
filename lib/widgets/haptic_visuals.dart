@@ -33,8 +33,8 @@ class _PatternTimelineState extends State<PatternTimeline>
 
   void _onPlayback() {
     final playback = _state.playback.value;
-    final mine = playback != null &&
-        _sameWaveform(playback.rendered, widget.rendered);
+    final mine =
+        playback != null && _sameWaveform(playback.rendered, widget.rendered);
     if (mine && !_ticker.isActive) {
       _ticker.start();
     } else if (!mine && _ticker.isActive) {
@@ -108,17 +108,16 @@ class _TimelinePainter extends CustomPainter {
     final baseline = Paint()
       ..color = Colors.white12
       ..strokeWidth = 1;
-    canvas.drawLine(Offset(0, size.height - 1), Offset(size.width, size.height - 1),
-        baseline);
+    canvas.drawLine(Offset(0, size.height - 1),
+        Offset(size.width, size.height - 1), baseline);
 
     var t = 0;
     final now = progress == null ? null : progress! * total;
     for (var i = 0; i < rendered.timings.length; i++) {
       final duration = rendered.timings[i];
       if (i.isOdd) {
-        final level = rendered.usesAmplitude
-            ? rendered.amplitudes[i] / 255
-            : 1.0;
+        final level =
+            rendered.usesAmplitude ? rendered.amplitudes[i] / 255 : 1.0;
         final height = size.height * (0.3 + 0.7 * level);
         final left = t / total * size.width;
         final width = (duration / total * size.width).clamp(1.5, size.width);

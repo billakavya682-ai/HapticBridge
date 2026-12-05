@@ -79,17 +79,23 @@ class _LabPageState extends State<LabPage> with SingleTickerProviderStateMixin {
             ],
           ),
         ),
+        // IndexedStack (not TabBarView) keeps every section alive from app
+        // start, so Lab → Connect can rejoin its room and answer the Home SOS
+        // button without being opened first.
         Expanded(
-          child: TabBarView(
-            controller: controller,
-            children: const [
-              AdaptiveSection(),
-              ProfileSection(),
-              RecognitionSection(),
-              ConnectSection(),
-              GpsSection(),
-              DeviceSection(),
-            ],
+          child: AnimatedBuilder(
+            animation: controller,
+            builder: (context, _) => IndexedStack(
+              index: controller.index,
+              children: const [
+                AdaptiveSection(),
+                ProfileSection(),
+                RecognitionSection(),
+                ConnectSection(),
+                GpsSection(),
+                DeviceSection(),
+              ],
+            ),
           ),
         ),
       ],

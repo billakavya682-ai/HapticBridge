@@ -59,8 +59,11 @@ class _LearnPageState extends State<LearnPage> {
     ),
     QuizQuestion(
       'How is distance communicated?',
-      ['By tempo: slow taps = far, rapid taps = near',
-        'By the number of long pulses', 'It is not communicated'],
+      [
+        'By tempo: slow taps = far, rapid taps = near',
+        'By the number of long pulses',
+        'It is not communicated'
+      ],
       0,
       'Distance works like a parking sensor: the closer, the faster.',
     ),
@@ -72,9 +75,11 @@ class _LearnPageState extends State<LearnPage> {
     ),
     QuizQuestion(
       'What happens in a NOISY environment?',
-      ['Pulses get shorter and softer',
+      [
+        'Pulses get shorter and softer',
         'Pulses get longer, stronger and repeat once more',
-        'Nothing changes'],
+        'Nothing changes'
+      ],
       1,
       'Noisy mode makes pulses 30% longer, maximum intensity, +1 repetition.',
     ),
@@ -217,7 +222,8 @@ class _LearnPageState extends State<LearnPage> {
     final isDigit = RegExp(r'[0-9]').hasMatch(char);
     setState(() => letterInfo = '$char = $code  →  '
         '${HapticLang.pretty(HapticLang.textTokenSymbols(code))}');
-    final outcome = await app.play(pattern, 'Lesson: character $char', repeats: 1);
+    final outcome =
+        await app.play(pattern, 'Lesson: character $char', repeats: 1);
     await app.markLesson(isDigit ? 'text:numbers' : 'text:letters');
     if (mounted) showPlayOutcome(context, outcome);
   }
@@ -262,11 +268,9 @@ class _LearnPageState extends State<LearnPage> {
                 ],
               ),
             ),
-
             const SectionTitle('1. Pattern vocabulary',
                 subtitle: '• = short pulse, ▬ = long pulse'),
             for (final p in HapticPatterns.all) lesson(p),
-
             const SectionTitle('2. HapticLang message grammar',
                 subtitle: 'A message is a sequence of fields separated by '
                     'pauses: Event → Urgency → Direction → Distance → Confirm.'),
@@ -279,19 +283,20 @@ class _LearnPageState extends State<LearnPage> {
                 grammarRow('grammar:urgency', u.label, u.symbols, u.feel,
                     intraGap: u.intraGap),
             ]),
-            grammarCard('Field 3 – Direction (navigation only)',
-                'grammar:direction', [
+            grammarCard(
+                'Field 3 – Direction (navigation only)', 'grammar:direction', [
               for (final d in HapticDirection.values)
                 grammarRow('grammar:direction', d.label, d.symbols, d.feel),
             ]),
-            grammarCard('Field 4 – Distance (navigation only)',
-                'grammar:distance', [
+            grammarCard(
+                'Field 4 – Distance (navigation only)', 'grammar:distance', [
               for (final d in DistanceBand.values)
                 grammarRow('grammar:distance', '${d.label} (${d.range})',
                     DistanceBand.symbols, d.feel,
                     intraGap: d.gapUnits),
             ]),
-            grammarCard('Field 5 – Confirmation (optional)', 'grammar:confirm', [
+            grammarCard(
+                'Field 5 – Confirmation (optional)', 'grammar:confirm', [
               grammarRow('grammar:confirm', 'Confirmed', '..',
                   'Quick double tap at the end'),
             ]),
@@ -299,7 +304,6 @@ class _LearnPageState extends State<LearnPage> {
               text: 'Urgency also changes the whole message: higher urgency '
                   'is stronger, snappier and repeated (High 2×, Emergency 3×).',
             ),
-
             const SectionTitle('3. Letters and numbers',
                 subtitle: 'Text mode: each letter is its alphabet position in '
                     '5 bits (long = 1, short = 0). Digits start with long-short.'),
@@ -312,7 +316,8 @@ class _LearnPageState extends State<LearnPage> {
                     runSpacing: 6,
                     children: [
                       for (final c in [
-                        ...List.generate(26, (i) => String.fromCharCode(65 + i)),
+                        ...List.generate(
+                            26, (i) => String.fromCharCode(65 + i)),
                         ...List.generate(10, (i) => '$i'),
                       ])
                         SizedBox(
@@ -338,7 +343,6 @@ class _LearnPageState extends State<LearnPage> {
                 ],
               ),
             ),
-
             const SectionTitle('4. Knowledge quiz'),
             Text('Question ${question + 1} of ${questions.length}',
                 style: const TextStyle(color: mutedText)),
@@ -373,7 +377,8 @@ class _LearnPageState extends State<LearnPage> {
             }),
             if (answered) ...[
               InfoBanner(
-                icon: selected == q.correct ? Icons.celebration : Icons.lightbulb,
+                icon:
+                    selected == q.correct ? Icons.celebration : Icons.lightbulb,
                 color: selected == q.correct ? successColor : warningColor,
                 text: '${selected == q.correct ? 'Correct! ' : 'Not quite. '}'
                     '${q.why}',

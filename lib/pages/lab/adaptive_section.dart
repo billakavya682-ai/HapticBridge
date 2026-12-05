@@ -49,8 +49,8 @@ class _AdaptiveSectionState extends State<AdaptiveSection>
 
   Future<void> play(EnvironmentMode env) async {
     final rendered = app.render(pattern, urgency: urgency, environment: env);
-    final outcome = await app.playRendered(
-        rendered, 'Adaptive: ${pattern.name} • ${urgency.label} • ${env.label}');
+    final outcome = await app.playRendered(rendered,
+        'Adaptive: ${pattern.name} • ${urgency.label} • ${env.label}');
     if (mounted) showPlayOutcome(context, outcome);
   }
 
@@ -69,7 +69,13 @@ class _AdaptiveSectionState extends State<AdaptiveSection>
             LabeledField(
               'Signal',
               ChoiceWrap<String>(
-                values: ['semantic', 'warning', 'emergency', 'success', 'double'],
+                values: [
+                  'semantic',
+                  'warning',
+                  'emergency',
+                  'success',
+                  'double'
+                ],
                 selected: source,
                 label: (id) => id == 'semantic'
                     ? 'Navigation: right, near'

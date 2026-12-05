@@ -169,7 +169,8 @@ class HapticLang {
         final n = int.parse(token, radix: 2);
 
         if (n < 1 || n > 26) {
-          throw FormatException('Invalid letter code: $token (must be 00001–11010)');
+          throw FormatException(
+              'Invalid letter code: $token (must be 00001–11010)');
         }
 
         output.write(String.fromCharCode(64 + n));
@@ -198,7 +199,8 @@ class HapticLang {
       return token.replaceAll('1', '-').replaceAll('0', '.');
     }
     if (RegExp(r'^[Dd][0-9]$').hasMatch(token)) {
-      final bits = int.parse(token.substring(1)).toRadixString(2).padLeft(4, '0');
+      final bits =
+          int.parse(token.substring(1)).toRadixString(2).padLeft(4, '0');
       return '-.${bits.replaceAll('1', '-').replaceAll('0', '.')}';
     }
     return '...';
@@ -242,9 +244,8 @@ class HapticLang {
       name: label ?? 'Text message',
       meaning: label ?? decode(code),
       pulses: pulses,
-      symbols: tokens
-          .map((t) => t == '/' ? '/' : textTokenSymbols(t))
-          .join(' '),
+      symbols:
+          tokens.map((t) => t == '/' ? '/' : textTokenSymbols(t)).join(' '),
       frameGap: 16,
     );
   }
@@ -314,7 +315,8 @@ class HapticLang {
         case 'URG':
           urgency = Urgency.fromCode(value);
           if (urgency == null) {
-            throw FormatException('Unknown urgency "$value". Use L, M, H or E.');
+            throw FormatException(
+                'Unknown urgency "$value". Use L, M, H or E.');
           }
           break;
         case 'DIR':
@@ -367,7 +369,8 @@ class HapticLang {
     final m = input.normalized();
     return [
       HapticField('Event', m.event.label, m.event.symbols, m.event.feel),
-      HapticField('Urgency', m.urgency.label, m.urgency.symbols, m.urgency.feel),
+      HapticField(
+          'Urgency', m.urgency.label, m.urgency.symbols, m.urgency.feel),
       if (m.isNavigation)
         HapticField(
           'Direction',
@@ -488,7 +491,8 @@ class HapticLang {
 
       try {
         if (symbolGroups.length < 2) {
-          throw const FormatException('A frame needs at least event and urgency.');
+          throw const FormatException(
+              'A frame needs at least event and urgency.');
         }
         final event = HapticEvent.values
             .where((e) => e.symbols == symbolGroups[0])
@@ -500,7 +504,8 @@ class HapticLang {
             .where((u) => u.symbols == symbolGroups[1])
             .firstOrNull;
         if (urgency == null) {
-          throw FormatException('Unknown urgency symbols "${symbolGroups[1]}".');
+          throw FormatException(
+              'Unknown urgency symbols "${symbolGroups[1]}".');
         }
         var index = 2;
         HapticDirection? direction;
@@ -607,8 +612,9 @@ class HapticLang {
         final symbols = _symbolsOf(group, on, unit);
         symbolsOut.add(symbols);
         if (symbols.length == 5) {
-          final value =
-              int.parse(symbols.replaceAll('-', '1').replaceAll('.', '0'), radix: 2);
+          final value = int.parse(
+              symbols.replaceAll('-', '1').replaceAll('.', '0'),
+              radix: 2);
           if (value < 1 || value > 26) {
             frameError ??= 'Invalid letter pattern "$symbols".';
           } else {

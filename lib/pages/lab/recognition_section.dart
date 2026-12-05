@@ -45,8 +45,9 @@ class _Question {
   final HapticPattern pattern;
   final Urgency? urgency;
 
-  String labelOf(String id) =>
-      options.firstWhere((o) => o.id == id, orElse: () => _Option(id, id)).label;
+  String labelOf(String id) => options
+      .firstWhere((o) => o.id == id, orElse: () => _Option(id, id))
+      .label;
 }
 
 /// Haptic recognition experiment: feel a pattern without seeing it, choose
@@ -275,8 +276,7 @@ class _RecognitionSectionState extends State<RecognitionSection>
                       icon: chosen == q.answerId
                           ? Icons.check_circle
                           : Icons.cancel,
-                      color:
-                          chosen == q.answerId ? successColor : errorColor,
+                      color: chosen == q.answerId ? successColor : errorColor,
                       text: chosen == q.answerId
                           ? 'Correct! It was "${q.labelOf(q.answerId)}".'
                           : 'Not quite: you chose "${q.labelOf(chosen!)}", '

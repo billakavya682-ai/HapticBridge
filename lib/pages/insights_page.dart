@@ -27,7 +27,10 @@ class _InsightsPageState extends State<InsightsPage> {
 
   Future<void> refreshCloud() async {
     if (!app.firebaseReady) {
-      if (mounted) setState(() => cloud = 'Firebase not available. Local insights are working.');
+      if (mounted) {
+        setState(() =>
+            cloud = 'Firebase not available. Local insights are working.');
+      }
       return;
     }
     if (mounted) setState(() => cloud = 'Checking Firebase...');
@@ -46,7 +49,8 @@ class _InsightsPageState extends State<InsightsPage> {
     }
   }
 
-  Future<void> confirmAndRun(String title, String body, Future<void> Function() action) async {
+  Future<void> confirmAndRun(
+      String title, String body, Future<void> Function() action) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -68,12 +72,12 @@ class _InsightsPageState extends State<InsightsPage> {
   String itemLabel(String key) {
     final parts = key.split(':');
     if (parts.length != 2) return key;
-    final category = RecognitionCategory.values
-        .where((c) => c.key == parts[0])
-        .firstOrNull;
-    final pattern = parts[0] == 'pattern' ? HapticPatterns.byId(parts[1]) : null;
-    final name = pattern?.name ??
-        '${parts[1][0].toUpperCase()}${parts[1].substring(1)}';
+    final category =
+        RecognitionCategory.values.where((c) => c.key == parts[0]).firstOrNull;
+    final pattern =
+        parts[0] == 'pattern' ? HapticPatterns.byId(parts[1]) : null;
+    final name =
+        pattern?.name ?? '${parts[1][0].toUpperCase()}${parts[1].substring(1)}';
     return '${category?.label ?? parts[0]}: $name';
   }
 
@@ -168,7 +172,6 @@ class _InsightsPageState extends State<InsightsPage> {
                     ],
                   ),
                 ),
-
                 const SectionTitle('Recognition by type'),
                 if (rec.total.attempts == 0)
                   const EmptyState(
@@ -186,7 +189,6 @@ class _InsightsPageState extends State<InsightsPage> {
                       ],
                     ),
                   ),
-
                 const SectionTitle('Recognition performance progress',
                     subtitle: 'Accuracy for each block of 10 answers, '
                         'oldest to newest.'),
@@ -199,7 +201,6 @@ class _InsightsPageState extends State<InsightsPage> {
                   )
                 else
                   AppCard(child: _ProgressChart(blocks)),
-
                 if (rec.items.isNotEmpty) ...[
                   const SectionTitle('Per-signal accuracy'),
                   AppCard(
@@ -213,7 +214,6 @@ class _InsightsPageState extends State<InsightsPage> {
                     ),
                   ),
                 ],
-
                 const SectionTitle('Current user profile'),
                 AppCard(
                   child: Column(
@@ -239,7 +239,6 @@ class _InsightsPageState extends State<InsightsPage> {
                     ],
                   ),
                 ),
-
                 SectionTitle(
                   'Recent Activity',
                   trailing: TextButton(
@@ -308,8 +307,8 @@ class _InsightsPageState extends State<InsightsPage> {
           Row(
             children: [
               Expanded(
-                child: Text(label,
-                    maxLines: 1, overflow: TextOverflow.ellipsis),
+                child:
+                    Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
               Text(
                 tally == null || tally.attempts == 0
@@ -369,7 +368,8 @@ class _ProgressChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown = values.length > 12 ? values.sublist(values.length - 12) : values;
+    final shown =
+        values.length > 12 ? values.sublist(values.length - 12) : values;
     final first = values.length - shown.length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,

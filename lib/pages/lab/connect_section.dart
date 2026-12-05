@@ -132,15 +132,15 @@ class _ConnectSectionState extends State<ConnectSection>
   @override
   void initState() {
     super.initState();
-    LocalStore.lastRoom().then((value) {
-      if (value != null && mounted) room.text = value;
-    });
+    app.sosRequests.addListener(_onSosRequest);
+    _restoreRoom();
     urlController.text = app.cloud.databaseUrl ?? '';
     checkNotificationAccess();
   }
 
   @override
   void dispose() {
+    app.sosRequests.removeListener(_onSosRequest);
     unawaited(disconnect(updateUi: false));
     room.dispose();
     message.dispose();
@@ -156,6 +156,35 @@ class _ConnectSectionState extends State<ConnectSection>
       link = state;
       status = text;
     });
+    _reportRoom();
+  }
+
+  void _reportRoom() => app.updateRoom(
+        id: connectedRoom ?? room.text.trim().toUpperCase(),
+        connected: link == LinkState.connected && connectedRoom != null,
+        peers: peers,
+      );
+
+  /// Restores the saved room and rejoins it if the user was connected last
+  /// time (an emergency room is set up once, then always on).
+  Future<void> _restoreRoom() async {
+    final saved = await LocalStore.lastRoom();
+    if (saved != null && mounted) room.text = saved;
+    _reportRoom();
+    if (await LocalStore.autoConnect() && mounted) await connect();
+  }
+
+  /// Home → Hold for SOS.
+  Future<void> _onSosRequest() async {
+    if (connectedRoom == null || link != LinkState.connected) {
+      await connect();
+    }
+    if (connectedRoom == null) {
+      toast('SOS not sent: could not connect to the room. $status');
+      return;
+    }
+    await sendQuick(quickMessages.last);
+    toast('SOS sent to room $connectedRoom.');
   }
 
   SemanticMessage get outgoing => SemanticMessage(
@@ -232,6 +261,7 @@ class _ConnectSectionState extends State<ConnectSection>
             ? value.keys.where((k) => k.toString() != myUid).length
             : 0;
         if (mounted) setState(() => peers = count);
+        _reportRoom();
       }, onError: (Object e) {
         debugPrint('Presence error: $e');
       });
@@ -255,6 +285,7 @@ class _ConnectSectionState extends State<ConnectSection>
 
       connectedRoom = id;
       await LocalStore.setLastRoom(id);
+      await LocalStore.setAutoConnect(true);
       setStatus(LinkState.connected, 'Connected to $id');
     } on TimeoutException {
       await disconnect(updateUi: false);
@@ -641,7 +672,11 @@ class _ConnectSectionState extends State<ConnectSection>
                 width: double.infinity,
                 child: connected
                     ? OutlinedButton.icon(
-                        onPressed: disconnect,
+                        onPressed: () async {
+                          // A manual disconnect also stops auto-rejoin.
+                          await LocalStore.setAutoConnect(false);
+                          await disconnect();
+                        },
                         icon: const Icon(Icons.link_off),
                         label: const Text('Disconnect'),
                       )

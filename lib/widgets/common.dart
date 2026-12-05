@@ -319,9 +319,8 @@ class ChoiceWrap<T> extends StatelessWidget {
         for (final value in values)
           ChoiceChip(
             label: Text(label(value)),
-            avatar: icon?.call(value) == null
-                ? null
-                : Icon(icon!(value), size: 16),
+            avatar:
+                icon?.call(value) == null ? null : Icon(icon!(value), size: 16),
             selected: value == selected,
             showCheckmark: false,
             onSelected: (_) => onSelected(value),
@@ -344,8 +343,7 @@ class LabeledField extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
-              style: const TextStyle(color: mutedText, fontSize: 13)),
+          Text(label, style: const TextStyle(color: mutedText, fontSize: 13)),
           const SizedBox(height: 6),
           child,
         ],

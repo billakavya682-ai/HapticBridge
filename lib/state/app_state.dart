@@ -63,6 +63,26 @@ class AppState extends ChangeNotifier {
   String? cloudStatus;
 
   final ValueNotifier<Playback?> playback = ValueNotifier<Playback?>(null);
+
+  /// Room shown on Home (set by Lab → Connect).
+  String? roomId;
+  bool roomConnected = false;
+  int roomPeers = 0;
+
+  /// Incremented by the Home SOS button; Lab → Connect sends the SOS.
+  final ValueNotifier<int> sosRequests = ValueNotifier<int>(0);
+
+  void updateRoom({String? id, required bool connected, int peers = 0}) {
+    if (roomId == id && roomConnected == connected && roomPeers == peers) {
+      return;
+    }
+    roomId = id;
+    roomConnected = connected;
+    roomPeers = peers;
+    notifyListeners();
+  }
+
+  void requestSos() => sosRequests.value++;
   Timer? _playbackTimer;
 
   CloudService get cloud => CloudService.instance;

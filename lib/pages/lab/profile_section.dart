@@ -86,7 +86,8 @@ class ProfileSection extends StatelessWidget {
                     max: 3,
                     divisions: 3,
                     label: '+${p.extraRepeats}',
-                    onChanged: (v) => update(p.copyWith(extraRepeats: v.round())),
+                    onChanged: (v) =>
+                        update(p.copyWith(extraRepeats: v.round())),
                   ),
                   const SizedBox(height: 4),
                   const Text('Preferred haptic style'),
@@ -110,8 +111,8 @@ class ProfileSection extends StatelessWidget {
                   SwitchListTile(
                     contentPadding: EdgeInsets.zero,
                     title: const Text('Learning assist'),
-                    subtitle: const Text(
-                        'Adapts speed to your recognition accuracy'),
+                    subtitle:
+                        const Text('Adapts speed to your recognition accuracy'),
                     value: p.learningAssist,
                     onChanged: (v) =>
                         app.updateProfile(p.copyWith(learningAssist: v)),

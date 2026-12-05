@@ -63,7 +63,8 @@ class DeviceSection extends StatelessWidget {
         ),
       );
 
-  String yesNo(bool? value) => value == null ? 'Not reported' : (value ? 'Yes' : 'No');
+  String yesNo(bool? value) =>
+      value == null ? 'Not reported' : (value ? 'Yes' : 'No');
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +90,8 @@ class DeviceSection extends StatelessWidget {
                       yesNo(caps.hasFrequencyControl)),
                   row('Android API level', caps.sdkInt?.toString() ?? '–'),
                   row('Vibrator count', caps.vibratorCount?.toString() ?? '–'),
-                  row('Haptic primitives',
+                  row(
+                      'Haptic primitives',
                       caps.sdkInt != null && caps.sdkInt! < 30
                           ? 'Needs Android 11+'
                           : supportedPrimitives.isEmpty
@@ -142,12 +144,16 @@ class DeviceSection extends StatelessWidget {
               ),
             ),
             const SectionTitle('Hardware tests'),
-            _test(context, intensitySweep,
+            _test(
+                context,
+                intensitySweep,
                 caps.hasAmplitudeControl
                     ? 'You should feel the pulses get stronger.'
                     : 'Your phone cannot change strength, so pulses get '
                         'slightly longer instead.'),
-            _test(context, shortnessTest,
+            _test(
+                context,
+                shortnessTest,
                 'If the last pulses disappear, your motor needs longer pulses '
                 '– choose a slower speed in your profile.'),
             const SizedBox(height: 8),
@@ -205,8 +211,8 @@ class DeviceSection extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.vibration, color: purple),
                 onPressed: () async {
-                  final outcome =
-                      await app.playRendered(rendered, 'Device test: ${pattern.name}');
+                  final outcome = await app.playRendered(
+                      rendered, 'Device test: ${pattern.name}');
                   if (context.mounted) showPlayOutcome(context, outcome);
                 },
               ),
