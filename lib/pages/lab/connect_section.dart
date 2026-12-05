@@ -361,8 +361,15 @@ class _ConnectSectionState extends State<ConnectSection>
           ));
     });
 
-    // Delivery receipt: tell the sender this phone felt the message.
+    // An SOS sent while this app was closed is not shown quietly: if this
+    // phone has not felt it yet, alert and vibrate now.
     final uid = myUid;
+    final missedSos = history &&
+        semantic.urgency == Urgency.emergency &&
+        uid != null &&
+        !await _alreadyFelt(key, uid);
+
+    // Delivery receipt: tell the sender this phone felt the message.
     if (uid != null) {
       roomRef
           ?.child('acks/$key/$uid')
@@ -370,9 +377,52 @@ class _ConnectSectionState extends State<ConnectSection>
           .catchError((Object e) => debugPrint('Ack failed: $e'));
     }
 
-    // Recent history is shown but not vibrated again.
+    if (missedSos) {
+      _showMissedSos(text, timestamp);
+      await app.playMessage(semantic, 'Missed SOS: ${semantic.describe()}');
+      return;
+    }
+
+    // Other recent history is shown but not vibrated again.
     if (history) return;
     await app.playMessage(semantic, 'Received: ${semantic.describe()}');
+  }
+
+  Future<bool> _alreadyFelt(String key, String uid) async {
+    try {
+      final snap = await roomRef?.child('acks/$key/$uid').get();
+      return snap?.exists ?? false;
+    } catch (e) {
+      debugPrint('Ack check failed: $e');
+      return false;
+    }
+  }
+
+  void _showMissedSos(String text, int timestamp) {
+    if (!mounted) return;
+    final minutes = DateTime.now()
+        .difference(DateTime.fromMillisecondsSinceEpoch(timestamp))
+        .inMinutes;
+    final when = minutes < 1 ? 'just now' : '$minutes min ago';
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        icon: const Icon(Icons.sos, color: Colors.redAccent, size: 40),
+        title: const Text('Missed SOS'),
+        content: Text(
+          'Someone in room ${connectedRoom ?? ''} sent an emergency '
+          'signal $when while this app was closed.'
+          '${text.isEmpty ? '' : '\n\n"$text"'}\n\nPlease contact them now.',
+        ),
+        actions: [
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Colors.redAccent),
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _watchReceipts(String key, ChatEntry entry) {
