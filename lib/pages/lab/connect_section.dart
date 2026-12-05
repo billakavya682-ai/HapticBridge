@@ -85,7 +85,7 @@ class ConnectSection extends StatefulWidget {
 }
 
 class _ConnectSectionState extends State<ConnectSection>
-    with AutomaticKeepAliveClientMixin {
+    with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   final app = AppState.instance;
   final room = TextEditingController(text: 'HAPTICBRIDGE01');
   final message = TextEditingController();
@@ -136,6 +136,7 @@ class _ConnectSectionState extends State<ConnectSection>
   void initState() {
     super.initState();
     app.sosRequests.addListener(_onSosRequest);
+    WidgetsBinding.instance.addObserver(this);
     _restoreRoom();
     urlController.text = app.cloud.databaseUrl ?? '';
     checkNotificationAccess();
@@ -144,6 +145,7 @@ class _ConnectSectionState extends State<ConnectSection>
   @override
   void dispose() {
     app.sosRequests.removeListener(_onSosRequest);
+    WidgetsBinding.instance.removeObserver(this);
     unawaited(disconnect(updateUi: false));
     room.dispose();
     message.dispose();
@@ -178,17 +180,40 @@ class _ConnectSectionState extends State<ConnectSection>
     if (saved != null) room.text = saved;
     _reportRoom();
     if (saved == null || !rejoin) return;
+    await _rejoin();
+  }
 
-    // Keep trying: at startup Firebase or the network may not be ready yet.
-    for (var attempt = 0; attempt < 60; attempt++) {
-      if (!mounted || !autoRejoin || manuallyDisconnected) return;
-      if (connectedRoom != null && link != LinkState.error) return;
-      if (app.firebaseReady && link != LinkState.connecting) {
-        await connect(quiet: true);
-        if (connectedRoom != null) return;
+  bool _rejoining = false;
+
+  /// Keeps trying to rejoin the saved room: at startup Firebase or the
+  /// network may not be ready yet.
+  Future<void> _rejoin() async {
+    if (_rejoining) return;
+    _rejoining = true;
+    try {
+      for (var attempt = 0; attempt < 60; attempt++) {
+        if (!mounted || !autoRejoin || manuallyDisconnected) return;
+        if (connectedRoom != null && link != LinkState.error) return;
+        if (app.firebaseReady && link != LinkState.connecting) {
+          await connect(quiet: true);
+          if (connectedRoom != null) return;
+        }
+        await Future<void>.delayed(Duration(seconds: attempt < 5 ? 3 : 10));
       }
-      await Future<void>.delayed(Duration(seconds: attempt < 5 ? 3 : 10));
+    } finally {
+      _rejoining = false;
     }
+  }
+
+  /// Opening the app again always rejoins the emergency room, even after a
+  /// manual Disconnect (turn off "Rejoin automatically" to stay out).
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed || !autoRejoin) return;
+    if (room.text.trim().isEmpty) return;
+    if (connectedRoom != null && link == LinkState.connected) return;
+    manuallyDisconnected = false;
+    _rejoin();
   }
 
   /// Home → Hold for SOS.
